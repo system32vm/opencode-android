@@ -29,7 +29,7 @@ import java.util.concurrent.TimeUnit
  * runs it as a foreground service and hands back the local server to connect to.
  * The password only ever travels service.json -> [OpenCodeServer]; it is never logged.
  */
-class LocalEngineClient(
+data class LocalEngineClient(
     val state: () -> EngineState,
     val epoch: () -> Int,
     val changed: suspend (since: Int) -> Unit,

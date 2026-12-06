@@ -1,5 +1,6 @@
 package ai.opencode.app
 
+import ai.opencode.core.store.TestStore
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.server.LocalNetworkPermission
 import ai.opencode.server.OpenCodeClient
