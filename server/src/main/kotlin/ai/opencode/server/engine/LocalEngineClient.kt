@@ -172,10 +172,12 @@ class LocalEngineStore(
         if (!paths.installed) return null
         start()
         return withTimeoutOrNull(30_000) {
-            while (true) {
-                registration()?.let { return@withTimeoutOrNull it }
-                delay(250)
+            var found: OpenCodeServer? = null
+            while (found == null) {
+                found = registration()
+                if (found == null) delay(250)
             }
+            checkNotNull(found)
         }
     }
 

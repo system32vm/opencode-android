@@ -1,0 +1,72 @@
+package ai.opencode.app
+
+import ai.opencode.core.testing.TestIsolationRule
+import ai.opencode.server.LocalNetworkPermission
+import ai.opencode.server.OpenCodeClient
+import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.ServerLinkClient
+import ai.opencode.server.engine.LocalEngineClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+/** First run with the embedded engine installed: launch lands on the local server, no pairing. */
+class AppFeatureLocalEngineTests {
+    @get:Rule val isolation = TestIsolationRule()
+
+    private val shared = AppTestShared()
+    private lateinit var effects: CoroutineScope
+
+    private val local = OpenCodeServer(url = "http://127.0.0.1:4096", username = "opencode", password = "local-secret")
+
+    private fun TestScope.store(
+        client: OpenCodeClient = OpenCodeClient.testValue.copy(
+            health = {},
+            homeSnapshot = { emptySnapshot },
+        ),
+    ): TestStore<AppFeature.State, AppFeature.Action> {
+        effects = detachedScope(coroutineContext)
+        return shared.appStore(shared.appState(), effects) {
+            this[OpenCodeClient] = client
+            this[LocalEngineClient] = LocalEngineClient.testValue.copy(ensureLocalServer = { local })
+            this[ServerLinkClient] = ServerLinkClient.testValue.copy(probe = { server -> server.url })
+            this[LocalNetworkPermission] = LocalNetworkPermission.testValue
+        }
+    }
+
+    @Test
+    fun taskConnectsToTheLocalEngineWhenNothingIsSaved() = runTest {
+        val store = store()
+
+        store.send(AppFeature.Action.Task)
+        store.receiveCase<AppFeature.Action.LocalEngineReady> { state ->
+            assertEquals(local.persistenceID, state.savedServer.value?.persistenceID)
+            assertEquals(AppFeature.State.Connection.Connecting, state.connection)
+        }
+        assertTrue(store.state.savedServers.value.any { it.persistenceID == local.persistenceID })
+
+        effects.skipInFlightEffects()
+        store.finish()
+    }
+
+    @Test
+    fun taskWithoutEngineWaitsForPairing() = runTest {
+        effects = detachedScope(coroutineContext)
+        val store = shared.appStore(shared.appState(), effects) {
+            this[OpenCodeClient] = OpenCodeClient.testValue
+            this[LocalEngineClient] = LocalEngineClient.testValue.copy(ensureLocalServer = { null })
+        }
+
+        store.send(AppFeature.Action.Task)
+        store.finish()
+        assertEquals(AppFeature.State.Connection.Idle, store.state.connection)
+        assertTrue(store.state.savedServers.value.isEmpty())
+
+        effects.skipInFlightEffects()
+        store.finish()
+    }
+}

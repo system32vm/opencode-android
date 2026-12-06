@@ -24,6 +24,7 @@ import ai.opencode.feature.system.liveactivity.DictationLiveActivityClient
 import ai.opencode.feature.system.liveactivity.SessionLiveActivityClient
 import ai.opencode.feature.system.liveactivity.VoiceLiveActivityClient
 import ai.opencode.feature.voice.VoiceCallLogClient
+import ai.opencode.server.engine.LocalEngineClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,6 +74,8 @@ class OpenCodeApplication : Application(), Configuration.Provider {
         // Voice's admitted sends, log uploads, diagnostics sinks and screen hold (installed
         // before anything resolves their keys).
         AppDependencies.install(this)
+        // The embedded engine, when installed, warms up beside the first frame.
+        runCatching { dependency(LocalEngineClient).start() }
         // Open in New Window (tablet multi-instance windows).
         SceneWindows.install()
         // The haptics diagnostics trace's `dictating=`/`call=`.

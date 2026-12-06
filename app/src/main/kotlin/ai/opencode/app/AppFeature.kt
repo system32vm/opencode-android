@@ -57,6 +57,7 @@ import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.OpenCodePairingLink
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.ServerSharedKeys
+import ai.opencode.server.engine.LocalEngineClient
 import ai.opencode.server.friendlyName
 import ai.opencode.server.model.OpenCodeHomeSnapshot
 import ai.opencode.server.model.OpenCodeSession
@@ -460,6 +461,8 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
 
     sealed interface Action {
         data object Task : Action
+        /** The embedded engine answered on loopback and is now the saved server. */
+        data class LocalEngineReady(val server: OpenCodeServer) : Action
         data class ForegroundChanged(val isInForeground: Boolean) : Action
         data class ServerURLChanged(val value: String) : Action
         data class UsernameChanged(val value: String) : Action
@@ -606,8 +609,18 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
             val saved = state.savedServer.value
             if (state.connection != State.Connection.Idle || state.home != null) Reduced(state)
             else if (saved != null) connect(state.load(saved))
-            // With no last-used server, wait for a scan or an explicit selection.
-            else Reduced(state)
+            // No last-used server: the embedded engine, when installed, is the server.
+            else Reduced(
+                state,
+                Effect.run<Action> { send ->
+                    val server = dependency(LocalEngineClient).ensureLocalServer()
+                    if (server != null) send(Action.LocalEngineReady(server))
+                },
+            )
+        }
+        is Action.LocalEngineReady -> {
+            action.server.remember()
+            connect(state.load(action.server))
         }
         is Action.ForegroundChanged -> {
             if (state.isInForeground != action.isInForeground) AppLog.app.info { if (action.isInForeground) "Foreground" else "Background" }
