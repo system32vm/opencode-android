@@ -1,0 +1,51 @@
+name: fork-baseline
+
+# Baseline for this fork (system32vm/opencode-android): same check as upstream CI
+# (translations, assemble, lint, unit tests) but on stock ubuntu runners. Upstream's
+# check job runs on Blacksmith runners tied to the anomalyco account, which a fork
+# cannot provision (runs queue forever), so upstream CI stays disabled here.
+on:
+  workflow_dispatch:
+  push:
+    branches: [engine]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      OC_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Stamp the build
+        run: echo "OC_VERSION_SUFFIX=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install the SDK platform and build tools
+        run: yes | sdkmanager "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Prefer Google's Maven Central mirror
+        run: install -Dm644 .github/gradle/maven-mirror.init.gradle.kts "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/maven-mirror.init.gradle.kts"
+
+      - name: Check (translations, assemble, lint, unit tests)
+        run: scripts/check.sh
