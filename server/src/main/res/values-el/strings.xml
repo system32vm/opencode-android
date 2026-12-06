@@ -197,4 +197,10 @@
     <string name="server_model_variant_max">Μέγιστο</string>
     <string name="server_delivery_steering">Καθοδήγηση</string>
     <string name="server_delivery_queued">Σε αναμονή</string>
+    <string name="server_engine_notification_channel">OpenCode engine</string>
+    <string name="server_engine_notification_title">OpenCode engine</string>
+    <string name="server_engine_notification_starting">Starting the local engine…</string>
+    <string name="server_engine_notification_running">Local engine running on this phone</string>
+    <string name="server_engine_notification_failed">Local engine stopped (exit %1$d)</string>
+    <string name="server_engine_notification_stop">Stop</string>
 </resources>
