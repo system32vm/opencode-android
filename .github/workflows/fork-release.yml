@@ -1,0 +1,115 @@
+name: fork-release
+
+# Builds, signs and publishes this fork's APK. The engine is never compiled or
+# bundled here: the app downloads it on first run and verifies SHA256SUMS.
+# Signed with the project keystore when its secrets exist; otherwise a throwaway
+# debug key (installable, but self-update will refuse it: signature must match).
+on:
+  workflow_dispatch:
+  push:
+    branches: [engine]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      OC_VERSION_CODE: ${{ github.run_number }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Short SHA
+        run: |
+          echo "SHORT=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "OC_VERSION_SUFFIX=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install the SDK platform and build tools
+        run: yes | sdkmanager "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Prefer Google's Maven Central mirror
+        run: install -Dm644 .github/gradle/maven-mirror.init.gradle.kts "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/maven-mirror.init.gradle.kts"
+
+      - name: Build the release APK (unsigned)
+        run: ./gradlew :app:assembleRelease
+
+      - name: Align and sign
+        id: sign
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n1)"
+          mkdir -p dist
+          "$BUILD_TOOLS/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/app-aligned.apk
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            KS="$RUNNER_TEMP/release.keystore"; KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            ALIAS="$ANDROID_KEY_ALIAS"; KEY_PASS="$ANDROID_KEY_PASSWORD"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 not set: signing with a throwaway debug key."
+            keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US" >/dev/null
+            KS="$RUNNER_TEMP/debug.keystore"; KS_PASS=android; ALIAS=androiddebugkey; KEY_PASS=android
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+          "$BUILD_TOOLS/apksigner" sign --ks "$KS" --ks-pass "pass:$KS_PASS" \
+            --ks-key-alias "$ALIAS" --key-pass "pass:$KEY_PASS" \
+            --out "dist/opencode-local-${SHORT}.apk" dist/app-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify dist/opencode-local-${SHORT}.apk
+          rm -f "$RUNNER_TEMP/release.keystore" "$RUNNER_TEMP/debug.keystore"
+
+      - name: Publish the release
+        if: github.event_name != 'pull_request'
+        env:
+          SIGNED: ${{ steps.sign.outputs.signed }}
+        run: |
+          set -euo pipefail
+          TAG="fork-${SHORT}-${GITHUB_RUN_NUMBER}"
+          NOTES="Fork build of opencode-android with the embedded local engine (commit ${SHORT})."
+          if [ "$SIGNED" = "true" ]; then
+            gh release create "$TAG" "dist/opencode-local-${SHORT}.apk" \
+              --title "$TAG" --notes "$NOTES" --latest --target engine
+          else
+            NOTES="$NOTES Debug-signed: configure the keystore secrets for signed releases."
+            gh release create "$TAG" "dist/opencode-local-${SHORT}.apk" \
+              --title "$TAG" --notes "$NOTES" --prerelease --target engine
+          fi
+
+      - name: Keep the 10 newest fork releases
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("fork-"))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' \
+            | while read -r tag; do
+                [ -n "$tag" ] || continue
+                echo "deleting $tag"
+                gh release delete "$tag" --yes --cleanup-tag || true
+              done
