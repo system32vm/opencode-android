@@ -11,7 +11,9 @@ import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.openCodeTapTarget
 import ai.opencode.core.ui.rememberHighContrast
 import ai.opencode.feature.settings.R
+import ai.opencode.feature.settings.SettingsSegmentedControl
 import ai.opencode.feature.settings.servers.CameraPermissionHost
+import ai.opencode.server.engine.EngineSource
 import ai.opencode.server.OpenCodeServer
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -343,7 +345,7 @@ private fun ResonanceOnboardingPage(
             actions = actions,
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ResonanceOnboardingWords(palette)
+                ResonanceOnboardingWords(screen, palette, send)
             }
         }
     } else {
@@ -363,14 +365,14 @@ private fun ResonanceOnboardingPage(
             },
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ResonanceOnboardingWords(palette)
+                ResonanceOnboardingWords(screen, palette, send)
             }
         }
     }
 }
 
 @Composable
-private fun ResonanceOnboardingWords(palette: ResonancePalette) {
+private fun ResonanceOnboardingWords(screen: ResonanceScreen, palette: ResonancePalette, send: (ResonanceFeature.Action) -> Unit) {
     Text(
         stringResource(R.string.settings_resonance_local_title),
         style = ResonanceText.title,
@@ -384,6 +386,20 @@ private fun ResonanceOnboardingWords(palette: ResonancePalette) {
         style = ResonanceText.body,
         color = palette.fg2,
         textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(15.dp))
+    SettingsSegmentedControl(
+        options = EngineSource.entries,
+        selected = screen.localEngineSource,
+        title = { source ->
+            stringResource(
+                when (source) {
+                    EngineSource.OURS -> R.string.settings_engine_source_ours
+                    EngineSource.NEMOOBC -> R.string.settings_engine_source_nemoobc
+                },
+            )
+        },
+        onSelect = { send(ResonanceFeature.Action.LocalEngineSourceTapped(it)) },
     )
 }
 

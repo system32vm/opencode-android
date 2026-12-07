@@ -268,4 +268,8 @@
     <string name="settings_engine_mode_footer">El motor busca una versión nueva cada pocas horas.</string>
     <string name="settings_engine_check_update">Buscar actualizaciones</string>
     <string name="settings_engine_checking_update">Buscando…</string>
+    <string name="settings_engine_source_title">Fuente del motor</string>
+    <string name="settings_engine_source_ours">Nuestro repo</string>
+    <string name="settings_engine_source_nemoobc" translatable="false">nemoobc/opencode-termux</string>
+    <string name="settings_engine_source_footer">Si no se puede llegar a la fuente elegida, se prueba la otra.</string>
 </resources>

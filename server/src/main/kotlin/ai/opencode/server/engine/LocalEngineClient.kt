@@ -4,7 +4,9 @@ import ai.opencode.core.dependencies.AppContext
 import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.log.AppLog
+import ai.opencode.core.sharing.shared
 import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.ServerSharedKeys
 import android.content.Intent
 import android.os.Build
 import kotlinx.coroutines.Dispatchers
@@ -216,10 +218,19 @@ class LocalEngineStore(
         }.getOrNull()
     }
 
-    /** The first source (ours, then nemoobc) whose sums name a bundle for this arch. */
+    /** The user-chosen source first, the other as fallback (an explicitly injected list keeps its order). */
+    private fun orderedBases(): List<String> {
+        if (releaseBases != DEFAULT_RELEASE_BASES) return releaseBases
+        return when (shared(ServerSharedKeys.engineSource).value) {
+            EngineSource.OURS -> DEFAULT_RELEASE_BASES
+            EngineSource.NEMOOBC -> DEFAULT_RELEASE_BASES.reversed()
+        }
+    }
+
+    /** The first source whose sums name a bundle for this arch, in the user's preferred order. */
     private fun fetchBundle(): Triple<String, Map<String, String>, String> {
         var lastError: Throwable? = null
-        for (base in releaseBases) {
+        for (base in orderedBases()) {
             try {
                 val sums = EngineChecksums.parse(fetchText("$base/SHA256SUMS.txt"))
                 val bundle = sums.keys.firstOrNull { bundlePattern().matches(it) }

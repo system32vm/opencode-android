@@ -18,3 +18,7 @@ data class EngineUpdateInfo(val bundle: String, val sha256: String)
 /** Whether updates are announced; [NOTIFY] is the default. An update never installs on its own: the user taps Update. */
 @Serializable
 enum class EngineUpdateMode { NOTIFY, OFF }
+
+/** Which published bundle source is tried first; the other remains the fallback. */
+@Serializable
+enum class EngineSource { OURS, NEMOOBC }

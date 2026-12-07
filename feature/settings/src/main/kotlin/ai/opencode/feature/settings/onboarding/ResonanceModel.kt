@@ -1,6 +1,7 @@
 package ai.opencode.feature.settings.onboarding
 
 import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.engine.EngineSource
 import androidx.compose.ui.geometry.Offset
 
 /**
@@ -51,6 +52,8 @@ data class ResonanceScreen(
     val namePrompt: String = "",
     /** Fork: the embedded engine's install progress on the onboarding's button, null when idle. */
     val localEngineProgress: String? = null,
+    /** Fork: the chosen bundle source for the first install (same preference as Settings › Local engine). */
+    val localEngineSource: EngineSource = EngineSource.OURS,
 ) {
     sealed interface Page {
         /** Fork first run: the local engine on this phone first; pairing a computer secondary. */

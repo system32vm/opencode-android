@@ -275,4 +275,8 @@
     <string name="settings_engine_mode_footer">The engine checks for a new version every few hours.</string>
     <string name="settings_engine_check_update">Check for Updates</string>
     <string name="settings_engine_checking_update">Checking…</string>
+    <string name="settings_engine_source_title">Engine source</string>
+    <string name="settings_engine_source_ours">Our repo</string>
+    <string name="settings_engine_source_nemoobc" translatable="false">nemoobc/opencode-termux</string>
+    <string name="settings_engine_source_footer">If the preferred source cannot be reached, the other one is tried.</string>
 </resources>

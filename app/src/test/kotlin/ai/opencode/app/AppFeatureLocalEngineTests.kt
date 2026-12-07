@@ -1,5 +1,6 @@
 package ai.opencode.app
 
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.TestStore
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.feature.settings.onboarding.ResonanceFeature
@@ -7,6 +8,8 @@ import ai.opencode.server.LocalNetworkPermission
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.ServerLinkClient
+import ai.opencode.server.ServerSharedKeys
+import ai.opencode.server.engine.EngineSource
 import ai.opencode.server.engine.LocalEngineClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
@@ -85,6 +88,24 @@ class AppFeatureLocalEngineTests {
             state
         }
         assertTrue(store.state.savedServers.value.any { it.persistenceID == local.persistenceID })
+
+        effects.skipInFlightEffects()
+        store.finish()
+    }
+
+    /** First run: picking nemoobc on the onboarding persists the same preference Settings uses. */
+    @Test
+    fun onboardingSourceSelectionPersists() = runTest {
+        val store = store()
+        store.exhaustive = false
+
+        store.send(
+            AppFeature.Action.Resonance(
+                ResonanceFeature.Action.Delegate(ResonanceFeature.Request.SelectLocalEngineSource(EngineSource.NEMOOBC)),
+            ),
+        )
+        assertEquals(EngineSource.NEMOOBC, store.state.localEngineSource)
+        assertEquals(EngineSource.NEMOOBC, store.withDependencies { shared(ServerSharedKeys.engineSource).value })
 
         effects.skipInFlightEffects()
         store.finish()

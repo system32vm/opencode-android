@@ -12,6 +12,7 @@ import ai.opencode.feature.settings.SettingsStore
 import ai.opencode.feature.settings.SettingsValueRow
 import ai.opencode.feature.settings.footerText
 import ai.opencode.feature.settings.settingsSection
+import ai.opencode.server.engine.EngineSource
 import ai.opencode.server.engine.EngineState
 import ai.opencode.server.engine.EngineUpdateMode
 import androidx.compose.foundation.layout.padding
@@ -40,6 +41,9 @@ fun EngineSettingsView(store: SettingsStore) {
     val updatesHeader = stringResource(R.string.settings_engine_mode_title)
     val updatesFooter = stringResource(R.string.settings_engine_mode_footer)
     val modeTitles = EngineUpdateMode.entries.associateWith { modeTitle(it) }
+    val sourceHeader = stringResource(R.string.settings_engine_source_title)
+    val sourceFooter = stringResource(R.string.settings_engine_source_footer)
+    val sourceTitles = EngineSource.entries.associateWith { sourceTitle(it) }
     val status = stateOrNull?.engine?.let { statusText(it) }
 
     SettingsPageScaffold(title = stringResource(R.string.settings_engine_title), store = store) {
@@ -119,6 +123,20 @@ fun EngineSettingsView(store: SettingsStore) {
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
+
+        settingsSection(
+            key = "source",
+            header = sourceHeader,
+            footer = footerText(sourceFooter),
+        ) {
+            SettingsSegmentedControl(
+                options = EngineSource.entries,
+                selected = state.source,
+                title = { sourceTitles.getValue(it) },
+                onSelect = { send(EngineSettingsFeature.Action.SourceSelected(it)) },
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
     }
 }
 
@@ -156,6 +174,14 @@ private fun modeTitle(mode: EngineUpdateMode): String = stringResource(
     when (mode) {
         EngineUpdateMode.NOTIFY -> R.string.settings_engine_mode_notify
         EngineUpdateMode.OFF -> R.string.settings_engine_mode_off
+    },
+)
+
+@Composable
+private fun sourceTitle(source: EngineSource): String = stringResource(
+    when (source) {
+        EngineSource.OURS -> R.string.settings_engine_source_ours
+        EngineSource.NEMOOBC -> R.string.settings_engine_source_nemoobc
     },
 )
 
