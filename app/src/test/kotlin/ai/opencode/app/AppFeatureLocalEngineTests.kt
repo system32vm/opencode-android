@@ -34,7 +34,7 @@ class AppFeatureLocalEngineTests {
         return shared.appStore(shared.appState(), effects) {
             this[OpenCodeClient] = client
             this[LocalEngineClient] = LocalEngineClient.testValue.copy(ensureLocalServer = { local })
-            this[ServerLinkClient] = ServerLinkClient.testValue.copy(probe = { server -> server.url })
+            this[ServerLinkClient] = ServerLinkClient.testValue.copy(probe = { it })
             this[LocalNetworkPermission] = LocalNetworkPermission.testValue
         }
     }
