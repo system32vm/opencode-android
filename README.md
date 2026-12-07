@@ -20,7 +20,6 @@ engine; bundles contain Alpine musl loader/libraries under their own licenses.
 - [anomalyco/opencode-android](https://github.com/anomalyco/opencode-android)
 - [anomalyco/opencode](https://github.com/anomalyco/opencode)
 - [nemoobc/opencode-termux](https://github.com/nemoobc/opencode-termux)
-- [Alpine Linux (musl)](https://www.alpinelinux.org)
 
 ---
 
