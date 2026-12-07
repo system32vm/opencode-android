@@ -1,29 +1,21 @@
-# OpenCode Local — this fork
+# OpenCode Local
 
-An autonomous fork of the OpenCode Android app: it does not need a computer.
-On first launch you can run the OpenCode engine **on the phone itself**
-(first-run screen → *Run on This Phone*), and the app connects to the local
-server on `127.0.0.1:4096` with no pairing. Pairing with a computer's
-OpenCode server still works exactly as upstream.
+My personal fork of the OpenCode Android app, modified so the OpenCode
+engine runs on the phone instead of on a computer. On first launch,
+*Run on This Phone* downloads the engine (checksum-verified), starts it
+locally, and the app connects to `127.0.0.1:4096` with no pairing. Pairing
+with a computer server still works as upstream.
 
-- Everything fork-specific lives on the **`engine`** branch
-  (embedded engine in `:server`, first-run install, Settings → Local engine);
-  the default branch stays the usual `dev`.
-- The engine bundle is downloaded on first run and checksum-verified;
-  updates are announced, never installed without a tap in Settings.
-- Releases on the right are this fork's APKs (signed with a throwaway debug
-  key for now; uninstall the previous build before installing a new one).
+Fork-specific work lives on the [`engine`](https://github.com/system32vm/opencode-android/tree/engine)
+branch; the default branch here stays `dev`. Engine bundles are assembled
+weekly in [system32vm/opencode-engine](https://github.com/system32vm/opencode-engine)
+from the official binary, with `nemoobc/opencode-termux` as fallback.
+Updates are announced in Settings → Local engine and install only on tap.
+Releases are sideload APKs, currently debug-signed (uninstall before updating).
 
-## Credits
-
-- **anomalyco/opencode-android** — the original app this fork is built on.
-  Thank you: most of this codebase is theirs.
-- **anomalyco/opencode** — the OpenCode engine binary itself.
-- **nemoobc/opencode-termux** — the Android/Termux packaging recipe
-  (musl loader, interp patching, DNS repointing) that made the engine run
-  on a phone, and the fallback bundle source.
-- **Alpine Linux** — musl loader and libraries used in our own bundles
-  (see the `system32vm/opencode-engine` repo, which assembles them weekly).
+Built on [anomalyco/opencode-android](https://github.com/anomalyco/opencode-android)
+(MIT) with the official [anomalyco/opencode](https://github.com/anomalyco/opencode)
+engine; bundles contain Alpine musl loader/libraries under their own licenses.
 
 ---
 
