@@ -266,4 +266,6 @@
     <string name="settings_engine_mode_notify">Avisar</string>
     <string name="settings_engine_mode_off">No actualizar</string>
     <string name="settings_engine_mode_footer">El motor busca una versión nueva cada pocas horas.</string>
+    <string name="settings_engine_check_update">Buscar actualizaciones</string>
+    <string name="settings_engine_checking_update">Buscando…</string>
 </resources>

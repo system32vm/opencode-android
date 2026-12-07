@@ -82,6 +82,20 @@ class EngineSettingsFeatureTests {
     }
 
     @Test
+    fun checkUpdateNowMarksAvailable() = runTest {
+        val store = store(
+            client(latest = EngineUpdateInfo("opencode-termux-1.20.27-aarch64.tar.gz", "def")),
+        )
+
+        store.send(EngineSettingsFeature.Action.CheckUpdateTapped)
+        assertTrue(store.state.checkingUpdate)
+
+        store.finish()
+        assertTrue(store.state.updateAvailable)
+        assertFalse(store.state.checkingUpdate)
+    }
+
+    @Test
     fun modeSelectionPersists() = runTest {
         val store = store(client())
 

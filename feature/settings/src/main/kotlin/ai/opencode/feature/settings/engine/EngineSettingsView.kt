@@ -65,6 +65,16 @@ fun EngineSettingsView(store: SettingsStore) {
                     onClick = { send(EngineSettingsFeature.Action.InstallTapped) },
                 )
             }
+            if (installed && !state.busy) {
+                SettingsDivider(inset = true)
+                SettingsButtonRow(
+                    title = stringResource(
+                        if (state.checkingUpdate) R.string.settings_engine_checking_update else R.string.settings_engine_check_update,
+                    ),
+                    enabled = !state.checkingUpdate,
+                    onClick = { send(EngineSettingsFeature.Action.CheckUpdateTapped) },
+                )
+            }
             if (installed && state.updateAvailable && !state.busy) {
                 SettingsDivider(inset = true)
                 SettingsButtonRow(

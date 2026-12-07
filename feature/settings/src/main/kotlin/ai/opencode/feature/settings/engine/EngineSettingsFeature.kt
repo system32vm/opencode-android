@@ -19,6 +19,7 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
         val engine: EngineState = EngineState.NotInstalled,
         val mode: EngineUpdateMode = EngineUpdateMode.NOTIFY,
         val updateAvailable: Boolean = false,
+        val checkingUpdate: Boolean = false,
         val progress: Progress? = null,
         val busy: Boolean = false,
     ) {
@@ -32,6 +33,7 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
         data class UpdateCheckFinished(val available: Boolean) : Action
         data object InstallTapped : Action
         data object UpdateTapped : Action
+        data object CheckUpdateTapped : Action
         data object StartTapped : Action
         data object StopTapped : Action
         data object UninstallTapped : Action
@@ -64,7 +66,14 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
 
             is Action.EngineChanged -> Reduced(state.copy(engine = action.engine))
             is Action.ModeChanged -> Reduced(state.copy(mode = action.mode))
-            is Action.UpdateCheckFinished -> Reduced(state.copy(updateAvailable = action.available))
+            is Action.UpdateCheckFinished -> Reduced(state.copy(updateAvailable = action.available, checkingUpdate = false))
+
+            Action.CheckUpdateTapped ->
+                if (state.checkingUpdate || state.busy) Reduced(state)
+                else Reduced(
+                    state.copy(checkingUpdate = true),
+                    Effect.run { send -> send(Action.UpdateCheckFinished(client.latestUpdate() != null)) },
+                )
 
             Action.InstallTapped -> install(state, client, update = false)
             Action.UpdateTapped -> install(state, client, update = true)
