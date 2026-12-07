@@ -240,6 +240,9 @@ class LocalEngineStore(
             ?: throw EngineInstallException(EngineState.Failure.Layout, "bundle root not found")
         val vendor = File(root, "vendor")
         VendorLinks.apply(vendor)
+        val patchedDns = EngineDnsPatch.patch(File(root, "vendor/ld-musl.so"))
+        AppLog.app.info { "engine: loader dns paths repointed ($patchedDns)" }
+        writeDnsFiles()
         val engine = File(root, "vendor/opencode")
         val loader = File(root, "vendor/ld-musl.so")
         if (!engine.isFile || !loader.isFile) {
@@ -284,6 +287,16 @@ class LocalEngineStore(
             stopService()
             delay(500)
             runCatching { startService() }
+        }
+    }
+
+    // The loader reads resolv.conf/hosts relative to the cwd, which is the work dir at
+    // spawn and the home dir after the server chdirs there: provision both.
+    private fun writeDnsFiles() {
+        for (dir in listOf(File(paths.homeDir, "etc"), File(paths.workDir, "etc"))) {
+            dir.mkdirs()
+            File(dir, "resolv.conf").writeText("nameserver 1.1.1.1\nnameserver 8.8.8.8\n")
+            File(dir, "hosts").writeText("127.0.0.1 localhost\n")
         }
     }
 

@@ -47,6 +47,7 @@ class AppFeatureLocalEngineTests {
         store.receiveCase<AppFeature.Action.LocalEngineReady> { state ->
             assertEquals(local.persistenceID, state.savedServer.value?.persistenceID)
             assertEquals(AppFeature.State.Connection.Connecting, state.connection)
+            state
         }
         assertTrue(store.state.savedServers.value.any { it.persistenceID == local.persistenceID })
 

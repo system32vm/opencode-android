@@ -109,6 +109,29 @@ class LocalEngineTests {
     }
 
     @Test
+    fun loaderDnsPathsAreRepointed() {
+        val file = File.createTempFile("ld-musl", ".so")
+        try {
+            val raw = (
+                "x".repeat(10) +
+                    "/data/data/com.termux/files/usr/etc/resolv.conf" + "\u0000" +
+                    "y".repeat(7) +
+                    "/data/data/com.termux/files/usr/etc/hosts" + "\u0000" +
+                    "z".repeat(10)
+                ).toByteArray(Charsets.UTF_8)
+            file.writeBytes(raw)
+            assertEquals(2, EngineDnsPatch.patch(file))
+            val patched = file.readText(Charsets.UTF_8)
+            assertTrue(patched.contains("etc/resolv.conf"))
+            assertTrue(patched.contains("etc/hosts"))
+            assertFalse(patched.contains("com.termux"))
+            assertEquals(0, EngineDnsPatch.patch(file))
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun serviceJsonLivesUnderHome() {
         val root = Files.createTempDirectory("engine-paths").toFile()
         try {
