@@ -13,11 +13,22 @@
         <exclude domain="file" path="support/ComposerAttachments/" />
         <exclude domain="file" path="support/" />
         <exclude domain="file" path="documents/" />
+        <!-- Fork: the embedded engine (binary, home with its service password, work dir) stays on this phone. -->
+        <exclude domain="file" path="home/" />
+        <exclude domain="file" path="engine/" />
+        <exclude domain="file" path="engine.new/" />
+        <exclude domain="file" path="engine.old/" />
+        <exclude domain="file" path="work/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="support/composer-state.json" />
         <exclude domain="file" path="support/ComposerAttachments/" />
         <exclude domain="file" path="support/" />
         <exclude domain="file" path="documents/" />
+        <exclude domain="file" path="home/" />
+        <exclude domain="file" path="engine/" />
+        <exclude domain="file" path="engine.new/" />
+        <exclude domain="file" path="engine.old/" />
+        <exclude domain="file" path="work/" />
     </device-transfer>
 </data-extraction-rules>
