@@ -6,8 +6,9 @@ On first launch you can run the OpenCode engine **on the phone itself**
 server on `127.0.0.1:4096` with no pairing. Pairing with a computer's
 OpenCode server still works exactly as upstream.
 
-- Default branch is **`engine`** — everything fork-specific lives there
-  (embedded engine in `:server`, first-run install, Settings → Local engine).
+- Everything fork-specific lives on the **`engine`** branch
+  (embedded engine in `:server`, first-run install, Settings → Local engine);
+  the default branch stays the usual `dev`.
 - The engine bundle is downloaded on first run and checksum-verified;
   updates are announced, never installed without a tap in Settings.
 - Releases on the right are this fork's APKs (signed with a throwaway debug
