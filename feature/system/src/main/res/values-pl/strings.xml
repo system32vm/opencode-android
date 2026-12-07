@@ -220,4 +220,7 @@
     <string name="system_share_recents_header">Ostatnie</string>
 
     <!-- Widget configuration -->
+    <string name="system_engine_update_channel">Engine updates</string>
+    <string name="system_engine_update_title">OpenCode engine update available</string>
+    <string name="system_engine_update_text">%1$s is ready to install</string>
 </resources>

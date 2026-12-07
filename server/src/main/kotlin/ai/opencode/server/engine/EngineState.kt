@@ -12,3 +12,6 @@ sealed interface EngineState {
 }
 
 data class EngineUpdateInfo(val bundle: String, val sha256: String)
+
+/** How the embedded engine gets its updates; [NOTIFY] is the default. */
+enum class EngineUpdateMode { AUTO, NOTIFY, OFF }

@@ -465,6 +465,13 @@ object ServerSharedKeys {
     /** Every server you've connected to, most recent first. */
     val savedServers = SharedKey.keychain<List<OpenCodeServer>>("saved-servers", emptyList())
 
+    /** How often the embedded engine checks for, and takes, a newer bundle. */
+    val engineUpdateMode = SharedKey.fileStorage<ai.opencode.server.engine.EngineUpdateMode>(
+        FileDirectory.Documents,
+        "engine-update-mode.json",
+        ai.opencode.server.engine.EngineUpdateMode.NOTIFY,
+    )
+
     /** Agent Selection: the primary agents last listed, for Settings › Composer › Default Agent. */
     val knownPrimaryAgents = SharedKey.fileStorage<List<ai.opencode.server.model.OpenCodeAutocompleteAgent>>(
         FileDirectory.Documents,
