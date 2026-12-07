@@ -633,15 +633,21 @@ private class LoadedSpeech(
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, read)
-            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
-            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, TARGET.sampleRate)
-            // One session for the whole recording: it ends with the audio.
-            .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
+            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, onDevice)
+        if (onDevice) {
+            // The audio-source pipe (and segmented session) is an on-device recognizer feature.
+            // The online service captures the mic itself, Gboard-style; feeding it our pipe and
+            // preferring offline makes it reject languages it otherwise speaks fine (Spanish here).
+            intent
+                .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, read)
+                .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+                .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+                .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, TARGET.sampleRate)
+                // One session for the whole recording: it ends with the audio.
+                .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
+        }
         recognizer.startListening(intent)
-        input.connect(BufferConverter(format, TARGET), writer)
+        if (onDevice) input.connect(BufferConverter(format, TARGET), writer)
         return channel
     }
 
