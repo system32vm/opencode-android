@@ -1,4 +1,32 @@
-# OpenCode for Android
+# OpenCode Local — this fork
+
+An autonomous fork of the OpenCode Android app: it does not need a computer.
+On first launch you can run the OpenCode engine **on the phone itself**
+(first-run screen → *Run on This Phone*), and the app connects to the local
+server on `127.0.0.1:4096` with no pairing. Pairing with a computer's
+OpenCode server still works exactly as upstream.
+
+- Default branch is **`engine`** — everything fork-specific lives there
+  (embedded engine in `:server`, first-run install, Settings → Local engine).
+- The engine bundle is downloaded on first run and checksum-verified;
+  updates are announced, never installed without a tap in Settings.
+- Releases on the right are this fork's APKs (signed with a throwaway debug
+  key for now; uninstall the previous build before installing a new one).
+
+## Credits
+
+- **anomalyco/opencode-android** — the original app this fork is built on.
+  Thank you: most of this codebase is theirs.
+- **anomalyco/opencode** — the OpenCode engine binary itself.
+- **nemoobc/opencode-termux** — the Android/Termux packaging recipe
+  (musl loader, interp patching, DNS repointing) that made the engine run
+  on a phone, and the fallback bundle source.
+- **Alpine Linux** — musl loader and libraries used in our own bundles
+  (see the `system32vm/opencode-engine` repo, which assembles them weekly).
+
+---
+
+# OpenCode for Android (upstream README)
 
 The OpenCode app for Android, in Kotlin with Jetpack Compose and Material 3
 Expressive. The iOS app is the spec: same features, flows, copy and server contract, with
