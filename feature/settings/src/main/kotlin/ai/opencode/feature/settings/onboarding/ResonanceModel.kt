@@ -2,6 +2,7 @@ package ai.opencode.feature.settings.onboarding
 
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.engine.EngineSource
+import ai.opencode.server.engine.EngineSourceInfo
 import androidx.compose.ui.geometry.Offset
 
 /**
@@ -54,6 +55,8 @@ data class ResonanceScreen(
     val localEngineProgress: String? = null,
     /** Fork: the chosen bundle source for the first install (same preference as Settings › Local engine). */
     val localEngineSource: EngineSource = EngineSource.OURS,
+    /** Fork: each source's newest bundle (version + publish date) for the caption under the picker. */
+    val localEngineInfos: List<EngineSourceInfo> = emptyList(),
 ) {
     sealed interface Page {
         /** Fork first run: the local engine on this phone first; pairing a computer secondary. */

@@ -22,3 +22,6 @@ enum class EngineUpdateMode { NOTIFY, OFF }
 /** Which published bundle source is tried first; the other remains the fallback. */
 @Serializable
 enum class EngineSource { OURS, NEMOOBC }
+
+/** A source's newest published bundle, as the source pickers show it. */
+data class EngineSourceInfo(val source: EngineSource, val version: String, val updatedAtEpochMs: Long)

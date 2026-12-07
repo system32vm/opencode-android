@@ -8,7 +8,10 @@ import ai.opencode.core.sharing.shared
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.ServerSharedKeys
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -24,6 +27,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
@@ -45,6 +49,9 @@ data class LocalEngineClient(
     val reportRunning: () -> Unit,
     val reportFailed: (exitCode: Int) -> Unit,
     val reportStopped: () -> Unit,
+    val hasAllFilesAccess: () -> Boolean,
+    val openAllFilesAccess: () -> Unit,
+    val sourceInfos: suspend () -> List<EngineSourceInfo>,
 ) {
     companion object Key : DependencyKey<LocalEngineClient> {
         fun live(store: LocalEngineStore): LocalEngineClient = LocalEngineClient(
@@ -61,6 +68,9 @@ data class LocalEngineClient(
             reportRunning = { store.reportRunning() },
             reportFailed = { store.reportFailed(it) },
             reportStopped = { store.reportStopped() },
+            hasAllFilesAccess = { Environment.isExternalStorageManager() },
+            openAllFilesAccess = {},
+            sourceInfos = { store.sourceInfos() },
         )
 
         override val liveValue: LocalEngineClient by lazy {
@@ -74,7 +84,14 @@ data class LocalEngineClient(
                     context.stopService(Intent(context, EngineService::class.java))
                 },
             )
-            live(store)
+            live(store).copy(
+                openAllFilesAccess = {
+                    val flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    val perApp = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
+                    runCatching { context.startActivity(perApp.addFlags(flags)) }
+                        .recoverCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).addFlags(flags)) }
+                },
+            )
         }
 
         override val testValue: LocalEngineClient = LocalEngineClient(
@@ -91,6 +108,9 @@ data class LocalEngineClient(
             reportRunning = {},
             reportFailed = {},
             reportStopped = {},
+            hasAllFilesAccess = { false },
+            openAllFilesAccess = {},
+            sourceInfos = { emptyList() },
         )
     }
 }
@@ -218,6 +238,32 @@ class LocalEngineStore(
         }.getOrNull()
     }
 
+    /** Each source's newest published bundle; a source that cannot be reached is simply absent. */
+    suspend fun sourceInfos(): List<EngineSourceInfo> = withContext(Dispatchers.IO) {
+        listOf(
+            EngineSource.OURS to "system32vm/opencode-engine",
+            EngineSource.NEMOOBC to "nemoobc/opencode-termux",
+        ).mapNotNull { (source, repo) -> runCatching { sourceInfo(source, repo) }.getOrNull() }
+    }
+
+    private fun sourceInfo(source: EngineSource, repo: String): EngineSourceInfo {
+        val request = Request.Builder()
+            .url("https://api.github.com/repos/$repo/releases/latest")
+            .header("User-Agent", UA)
+            .build()
+        return http.newCall(request).execute().use { response ->
+            check(response.isSuccessful)
+            val obj = Json.parseToJsonElement(checkNotNull(response.body).string()).jsonObject
+            val tag = obj["tag_name"]?.jsonPrimitive?.content ?: error("no tag_name")
+            val published = obj["published_at"]?.jsonPrimitive?.content ?: error("no published_at")
+            EngineSourceInfo(
+                source = source,
+                version = tag.removePrefix("engine-").removePrefix("v"),
+                updatedAtEpochMs = Instant.parse(published).toEpochMilli(),
+            )
+        }
+    }
+
     /** The user-chosen source first, the other as fallback (an explicitly injected list keeps its order). */
     private fun orderedBases(): List<String> {
         if (releaseBases != DEFAULT_RELEASE_BASES) return releaseBases
@@ -310,6 +356,8 @@ class LocalEngineStore(
                 throw EngineInstallException(EngineState.Failure.EngineStart, "final smoke failed")
             }
             paths.installedMarker.writeText("$bundleName $expected\n")
+            // Only the current bundle stays cached; older tarballs are dead weight (~130 MB each).
+            paths.bundleCacheDir.listFiles()?.forEach { if (it.name != bundleName) it.delete() }
         } catch (error: Throwable) {
             paths.engineDir.deleteRecursively()
             paths.oldDir.renameTo(paths.engineDir)

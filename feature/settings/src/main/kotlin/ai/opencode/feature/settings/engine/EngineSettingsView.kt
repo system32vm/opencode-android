@@ -13,6 +13,7 @@ import ai.opencode.feature.settings.SettingsValueRow
 import ai.opencode.feature.settings.footerText
 import ai.opencode.feature.settings.settingsSection
 import ai.opencode.server.engine.EngineSource
+import ai.opencode.server.engine.EngineSourceInfo
 import ai.opencode.server.engine.EngineState
 import ai.opencode.server.engine.EngineUpdateMode
 import androidx.compose.foundation.layout.padding
@@ -44,6 +45,8 @@ fun EngineSettingsView(store: SettingsStore) {
     val sourceHeader = stringResource(R.string.settings_engine_source_title)
     val sourceFooter = stringResource(R.string.settings_engine_source_footer)
     val sourceTitles = EngineSource.entries.associateWith { sourceTitle(it) }
+    val filesHeader = stringResource(R.string.settings_engine_files_title)
+    val filesFooter = stringResource(R.string.settings_engine_files_footer)
     val status = stateOrNull?.engine?.let { statusText(it) }
 
     SettingsPageScaffold(title = stringResource(R.string.settings_engine_title), store = store) {
@@ -136,6 +139,34 @@ fun EngineSettingsView(store: SettingsStore) {
                 onSelect = { send(EngineSettingsFeature.Action.SourceSelected(it)) },
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
+            val selectedInfo = state.sourceInfos.firstOrNull { it.source == state.source }
+            if (selectedInfo != null) {
+                SettingsDivider(inset = true)
+                SettingsValueRow(
+                    title = sourceTitles.getValue(state.source),
+                    value = sourceInfoText(selectedInfo),
+                )
+            }
+        }
+
+        settingsSection(
+            key = "files",
+            header = filesHeader,
+            footer = footerText(filesFooter),
+        ) {
+            SettingsValueRow(
+                title = stringResource(R.string.settings_engine_files_title),
+                value = stringResource(
+                    if (state.allFilesAccess) R.string.settings_engine_files_granted else R.string.settings_engine_files_not_granted,
+                ),
+            )
+            if (!state.allFilesAccess) {
+                SettingsDivider(inset = true)
+                SettingsButtonRow(
+                    title = stringResource(R.string.settings_engine_files_allow),
+                    onClick = { send(EngineSettingsFeature.Action.FilesAccessTapped) },
+                )
+            }
         }
     }
 }
@@ -176,6 +207,16 @@ private fun modeTitle(mode: EngineUpdateMode): String = stringResource(
         EngineUpdateMode.OFF -> R.string.settings_engine_mode_off
     },
 )
+
+/** "Version 2.4.5 · published 7 dic 2026" in the device locale; shared with the first-run onboarding. */
+@Composable
+internal fun sourceInfoText(info: EngineSourceInfo): String {
+    val date = remember(info.updatedAtEpochMs) {
+        java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, java.util.Locale.getDefault())
+            .format(java.util.Date(info.updatedAtEpochMs))
+    }
+    return stringResource(R.string.settings_engine_source_info, info.version, date)
+}
 
 @Composable
 private fun sourceTitle(source: EngineSource): String = stringResource(

@@ -292,6 +292,7 @@ internal val AppFeature.State.resonanceScreen: ResonanceScreen
             namePrompt = namePrompt,
             localEngineProgress = localEngineProgress,
             localEngineSource = localEngineSource,
+            localEngineInfos = localEngineInfos,
             deepLink = pending?.let { ResonanceScreen.DeepLink(id = it.id, title = it.title, message = it.message) },
         )
         // The sheet's own attempt shows on its Connect button, over the page it opened from.

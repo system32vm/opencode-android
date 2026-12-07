@@ -12,6 +12,7 @@ import ai.opencode.core.ui.openCodeTapTarget
 import ai.opencode.core.ui.rememberHighContrast
 import ai.opencode.feature.settings.R
 import ai.opencode.feature.settings.SettingsSegmentedControl
+import ai.opencode.feature.settings.engine.sourceInfoText
 import ai.opencode.feature.settings.servers.CameraPermissionHost
 import ai.opencode.server.engine.EngineSource
 import ai.opencode.server.OpenCodeServer
@@ -401,6 +402,16 @@ private fun ResonanceOnboardingWords(screen: ResonanceScreen, palette: Resonance
         },
         onSelect = { send(ResonanceFeature.Action.LocalEngineSourceTapped(it)) },
     )
+    val selectedInfo = screen.localEngineInfos.firstOrNull { it.source == screen.localEngineSource }
+    if (selectedInfo != null) {
+        Spacer(Modifier.height(10.dp))
+        Text(
+            sourceInfoText(selectedInfo),
+            style = ResonanceText.body,
+            color = palette.fg2,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 /** Desktop or CLI: a two-segment control whose thumb slides. */

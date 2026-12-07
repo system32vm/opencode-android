@@ -7,6 +7,7 @@ import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.Reducer
 import ai.opencode.server.ServerSharedKeys
 import ai.opencode.server.engine.EngineSource
+import ai.opencode.server.engine.EngineSourceInfo
 import ai.opencode.server.engine.EngineState
 import ai.opencode.server.engine.EngineUpdateMode
 import ai.opencode.server.engine.LocalEngineClient
@@ -20,6 +21,8 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
         val engine: EngineState = EngineState.NotInstalled,
         val mode: EngineUpdateMode = EngineUpdateMode.NOTIFY,
         val source: EngineSource = EngineSource.OURS,
+        val sourceInfos: List<EngineSourceInfo> = emptyList(),
+        val allFilesAccess: Boolean = false,
         val updateAvailable: Boolean = false,
         val checkingUpdate: Boolean = false,
         val progress: Progress? = null,
@@ -33,11 +36,14 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
         data class EngineChanged(val engine: EngineState) : Action
         data class ModeChanged(val mode: EngineUpdateMode) : Action
         data class SourceChanged(val source: EngineSource) : Action
+        data class FilesAccessChanged(val allowed: Boolean) : Action
+        data class SourceInfosChanged(val infos: List<EngineSourceInfo>) : Action
         data class UpdateCheckFinished(val available: Boolean) : Action
         data object InstallTapped : Action
         data object UpdateTapped : Action
         data object CheckUpdateTapped : Action
         data class SourceSelected(val source: EngineSource) : Action
+        data object FilesAccessTapped : Action
         data object StartTapped : Action
         data object StopTapped : Action
         data object UninstallTapped : Action
@@ -64,6 +70,8 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
                     Effect.run { send ->
                         send(Action.ModeChanged(shared(ServerSharedKeys.engineUpdateMode).value))
                         send(Action.SourceChanged(shared(ServerSharedKeys.engineSource).value))
+                        send(Action.FilesAccessChanged(client.hasAllFilesAccess()))
+                        send(Action.SourceInfosChanged(client.sourceInfos()))
                         send(Action.UpdateCheckFinished(client.latestUpdate() != null))
                     },
                 ),
@@ -72,6 +80,9 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
             is Action.EngineChanged -> Reduced(state.copy(engine = action.engine))
             is Action.ModeChanged -> Reduced(state.copy(mode = action.mode))
             is Action.SourceChanged -> Reduced(state.copy(source = action.source))
+            is Action.FilesAccessChanged -> Reduced(state.copy(allFilesAccess = action.allowed))
+            is Action.SourceInfosChanged -> Reduced(state.copy(sourceInfos = action.infos))
+            Action.FilesAccessTapped -> Reduced(state, Effect.run { client.openAllFilesAccess() })
             is Action.UpdateCheckFinished -> Reduced(state.copy(updateAvailable = action.available, checkingUpdate = false))
 
             Action.CheckUpdateTapped ->

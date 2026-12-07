@@ -264,4 +264,10 @@
     <string name="settings_engine_source_ours">Our repo</string>
     <string name="settings_engine_source_nemoobc" translatable="false">nemoobc/opencode-termux</string>
     <string name="settings_engine_source_footer">If the preferred source cannot be reached, the other one is tried.</string>
+    <string name="settings_engine_files_title">Files access</string>
+    <string name="settings_engine_files_granted">Allowed</string>
+    <string name="settings_engine_files_not_granted">Not allowed</string>
+    <string name="settings_engine_files_allow">Allow All Files Access</string>
+    <string name="settings_engine_files_footer">Lets the engine list and work in shared folders like Downloads.</string>
+    <string name="settings_engine_source_info">Version %1$s · published %2$s</string>
 </resources>
