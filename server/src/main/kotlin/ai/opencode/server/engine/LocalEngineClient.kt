@@ -104,6 +104,7 @@ class LocalEngineStore(
         .followRedirects(true)
         .followSslRedirects(true)
         .build(),
+    private val releaseBases: List<String> = DEFAULT_RELEASE_BASES,
 ) {
     private val lock = Any()
 
@@ -209,11 +210,25 @@ class LocalEngineStore(
 
     suspend fun latestUpdate(): EngineUpdateInfo? = withContext(Dispatchers.IO) {
         runCatching {
-            val sums = EngineChecksums.parse(fetchText("$RELEASE_BASE/SHA256SUMS.txt"))
-            val bundle = sums.keys.firstOrNull { bundlePattern().matches(it) } ?: return@runCatching null
+            val (_, sums, bundle) = fetchBundle()
             val info = EngineUpdateInfo(bundle, sums.getValue(bundle))
             if (paths.installedBundle() == "$bundle ${info.sha256}") null else info
         }.getOrNull()
+    }
+
+    /** The first source (ours, then nemoobc) whose sums name a bundle for this arch. */
+    private fun fetchBundle(): Triple<String, Map<String, String>, String> {
+        var lastError: Throwable? = null
+        for (base in releaseBases) {
+            try {
+                val sums = EngineChecksums.parse(fetchText("$base/SHA256SUMS.txt"))
+                val bundle = sums.keys.firstOrNull { bundlePattern().matches(it) }
+                if (bundle != null) return Triple(base, sums, bundle)
+            } catch (error: Throwable) {
+                lastError = error
+            }
+        }
+        throw lastError ?: IllegalStateException("no engine source")
     }
 
     suspend fun install(onProgress: (downloaded: Long, total: Long?) -> Unit): Result<Unit> =
@@ -232,16 +247,14 @@ class LocalEngineStore(
     private suspend fun installLocked(onProgress: (downloaded: Long, total: Long?) -> Unit) {
         val wasRunning = current is EngineState.Running
         setState(EngineState.Starting)
-        val sums = EngineChecksums.parse(fetchText("$RELEASE_BASE/SHA256SUMS.txt"))
-        val bundleName = sums.keys.firstOrNull { bundlePattern().matches(it) }
-            ?: throw EngineInstallException(EngineState.Failure.Layout, "no bundle for this arch")
+        val (base, sums, bundleName) = fetchBundle()
         val expected = sums.getValue(bundleName)
         AppLog.app.info { "engine: bundle ${bundleName.length} name bytes, sha ${expected.take(12)}…" }
 
         paths.bundleCacheDir.mkdirs()
         val cached = File(paths.bundleCacheDir, bundleName)
         if (!cached.isFile || EngineChecksums.sha256Hex(cached) != expected) {
-            download("$RELEASE_BASE/$bundleName", cached, onProgress)
+            download("$base/$bundleName", cached, onProgress)
         }
         if (EngineChecksums.sha256Hex(cached) != expected) {
             throw EngineInstallException(EngineState.Failure.Checksum, "sha mismatch")
@@ -414,7 +427,11 @@ class LocalEngineStore(
             ?: if (error is java.io.IOException) EngineState.Failure.Download else EngineState.Failure.Unknown
 
     private companion object {
-        const val RELEASE_BASE = "https://github.com/nemoobc/opencode-termux/releases/latest/download"
+        /** Our own assembled bundles first; nemoobc's published bundles remain the fallback. */
+        val DEFAULT_RELEASE_BASES = listOf(
+            "https://github.com/system32vm/opencode-engine/releases/latest/download",
+            "https://github.com/nemoobc/opencode-termux/releases/latest/download",
+        )
         const val UA = "opencode-android"
     }
 }

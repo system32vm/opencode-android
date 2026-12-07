@@ -8,6 +8,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -175,6 +178,31 @@ class LocalEngineTests {
                 store.state(),
             )
         } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun latestUpdateFallsBackToTheSecondSource() = runTest {
+        val root = Files.createTempDirectory("engine-store").toFile()
+        val server = MockWebServer()
+        try {
+            server.start()
+            val sha = "a".repeat(64)
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(MockResponse().setBody("$sha  opencode-termux-2.4.5-aarch64.tar.gz\n"))
+            val mirror = server.url("/ours").toString().trimEnd('/')
+            val upstream = server.url("/nemoobc").toString().trimEnd('/')
+            val store = LocalEngineStore(
+                paths = EnginePaths(filesDir = root, cacheDir = root),
+                startService = {},
+                stopService = {},
+                http = OkHttpClient(),
+                releaseBases = listOf(mirror, upstream),
+            )
+            assertEquals(EngineUpdateInfo("opencode-termux-2.4.5-aarch64.tar.gz", sha), store.latestUpdate())
+        } finally {
+            server.shutdown()
             root.deleteRecursively()
         }
     }
