@@ -417,7 +417,7 @@ class LocalEngineStore(
     private fun bundlePattern(): Regex =
         Regex("opencode-termux-.*-${Regex.escape(bundleArch())}\\.tar\\.gz")
 
-    private fun bundleArch(): String = when (Build.SUPPORTED_ABIS.firstOrNull()) {
+    private fun bundleArch(): String = when (Build.SUPPORTED_ABIS?.firstOrNull()) {
         "x86_64" -> "x86_64"
         else -> "aarch64"
     }
