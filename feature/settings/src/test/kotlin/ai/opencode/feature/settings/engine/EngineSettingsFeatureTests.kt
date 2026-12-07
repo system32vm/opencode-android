@@ -85,9 +85,9 @@ class EngineSettingsFeatureTests {
     fun modeSelectionPersists() = runTest {
         val store = store(client())
 
-        store.send(EngineSettingsFeature.Action.ModeSelected(EngineUpdateMode.AUTO))
-        assertEquals(EngineUpdateMode.AUTO, store.state.mode)
-        assertEquals(EngineUpdateMode.AUTO, shared.get(ServerSharedKeys.engineUpdateMode))
+        store.send(EngineSettingsFeature.Action.ModeSelected(EngineUpdateMode.OFF))
+        assertEquals(EngineUpdateMode.OFF, store.state.mode)
+        assertEquals(EngineUpdateMode.OFF, shared.get(ServerSharedKeys.engineUpdateMode))
         assertFalse(store.state.busy)
 
         store.finish()

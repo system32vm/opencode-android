@@ -248,6 +248,7 @@
     <string name="settings_engine_status_not_installed_summary">Download the OpenCode engine to run it on this phone.</string>
     <string name="settings_engine_status_installed">Installed</string>
     <string name="settings_engine_status_installed_summary">Installed on this phone.</string>
+    <string name="settings_engine_status_version">Version %1$s</string>
     <string name="settings_engine_status_starting">Starting…</string>
     <string name="settings_engine_status_running">Running</string>
     <string name="settings_engine_status_running_summary">The server runs on this phone — sessions work without a computer.</string>
@@ -266,7 +267,6 @@
     <string name="settings_engine_stop">Stop engine</string>
     <string name="settings_engine_uninstall">Uninstall engine</string>
     <string name="settings_engine_mode_title">Updates</string>
-    <string name="settings_engine_mode_auto">Automatic</string>
     <string name="settings_engine_mode_notify">Notify</string>
     <string name="settings_engine_mode_off">Don’t update</string>
     <string name="settings_engine_mode_footer">The engine checks for a new version every few hours.</string>

@@ -22,7 +22,7 @@ import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
-/** Periodic checks for a newer engine bundle, in the mode the user picked. */
+/** Periodic checks for a newer engine bundle. Updates are only announced; installing is always the user's tap in Settings. */
 object EngineUpdate {
     private const val PERIODIC = "engine-update-check"
 
@@ -49,8 +49,6 @@ class EngineUpdateWorker(context: Context, parameters: WorkerParameters) : Corou
         } ?: return Result.success()
         AppLog.app.info { "engine: update available" }
         return when (mode) {
-            EngineUpdateMode.AUTO -> client.updateNow { _, _ -> }
-                .fold(onSuccess = { Result.success() }, onFailure = { Result.retry() })
             EngineUpdateMode.NOTIFY -> {
                 notifyUpdate(update.bundle)
                 Result.success()

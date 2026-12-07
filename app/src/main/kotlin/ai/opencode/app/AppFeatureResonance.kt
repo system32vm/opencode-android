@@ -123,7 +123,7 @@ internal fun AppFeature.installLocalEngine(state: AppFeature.State): Reduced<App
                     }
                 }
                 val installed = when (client.state()) {
-                    is EngineState.Installed, EngineState.Running, EngineState.Starting -> true
+                    is EngineState.Installed, is EngineState.Running, EngineState.Starting -> true
                     else -> false
                 }
                 val result = if (installed) {

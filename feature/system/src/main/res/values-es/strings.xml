@@ -207,7 +207,7 @@
     <string name="system_share_recents_header">Recientes</string>
 
     <!-- Widget configuration -->
-    <string name="system_engine_update_channel">Engine updates</string>
-    <string name="system_engine_update_title">OpenCode engine update available</string>
-    <string name="system_engine_update_text">%1$s is ready to install</string>
+    <string name="system_engine_update_channel">Actualizaciones del motor</string>
+    <string name="system_engine_update_title">Hay una actualización del motor de OpenCode</string>
+    <string name="system_engine_update_text">%1$s está lista para instalar</string>
 </resources>

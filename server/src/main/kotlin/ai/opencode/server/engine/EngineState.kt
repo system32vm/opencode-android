@@ -7,7 +7,7 @@ sealed interface EngineState {
     data object NotInstalled : EngineState
     data class Installed(val bundle: String) : EngineState
     data object Starting : EngineState
-    data object Running : EngineState
+    data class Running(val bundle: String) : EngineState
     data class Failed(val kind: Failure) : EngineState
 
     enum class Failure { Download, Checksum, Layout, EngineStart, Unknown }
@@ -15,6 +15,6 @@ sealed interface EngineState {
 
 data class EngineUpdateInfo(val bundle: String, val sha256: String)
 
-/** How the embedded engine gets its updates; [NOTIFY] is the default. */
+/** Whether updates are announced; [NOTIFY] is the default. An update never installs on its own: the user taps Update. */
 @Serializable
-enum class EngineUpdateMode { AUTO, NOTIFY, OFF }
+enum class EngineUpdateMode { NOTIFY, OFF }

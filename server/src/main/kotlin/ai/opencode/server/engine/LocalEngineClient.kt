@@ -130,7 +130,7 @@ class LocalEngineStore(
     }
 
     fun start() {
-        if (!paths.installed || current == EngineState.Running) return
+        if (!paths.installed || current is EngineState.Running) return
         setState(EngineState.Starting)
         runCatching { startService() }
             .onFailure { error ->
@@ -153,7 +153,7 @@ class LocalEngineStore(
     }
 
     fun reportRunning() {
-        setState(EngineState.Running)
+        setState(EngineState.Running(paths.installedBundle() ?: ""))
     }
 
     fun reportFailed(exitCode: Int) {
@@ -177,9 +177,23 @@ class LocalEngineStore(
                 found = registration()
                 if (found == null) delay(250)
             }
-            checkNotNull(found)
+            val server = checkNotNull(found)
+            // The server answers 503 while it is still coming up; hand it over only once /api/info is healthy.
+            while (!withContext(Dispatchers.IO) { healthy(server) }) {
+                delay(500)
+            }
+            server
         }
     }
+
+    private fun healthy(server: OpenCodeServer): Boolean = runCatching {
+        val request = Request.Builder()
+            .url("${server.url.trimEnd('/')}/api/info")
+            .header("Authorization", okhttp3.Credentials.basic(server.username, server.password))
+            .header("User-Agent", UA)
+            .build()
+        http.newCall(request).execute().use { it.isSuccessful }
+    }.getOrDefault(false)
 
     private fun registration(): OpenCodeServer? {
         val file = paths.serviceJson
@@ -216,7 +230,7 @@ class LocalEngineStore(
     // Download to temp, verify, probe, and only then swap: a failed install never
     // touches the engine that is running today.
     private suspend fun installLocked(onProgress: (downloaded: Long, total: Long?) -> Unit) {
-        val wasRunning = current == EngineState.Running
+        val wasRunning = current is EngineState.Running
         setState(EngineState.Starting)
         val sums = EngineChecksums.parse(fetchText("$RELEASE_BASE/SHA256SUMS.txt"))
         val bundleName = sums.keys.firstOrNull { bundlePattern().matches(it) }

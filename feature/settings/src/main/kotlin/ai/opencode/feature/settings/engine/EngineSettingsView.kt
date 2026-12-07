@@ -117,13 +117,18 @@ private fun statusText(engine: EngineState): Pair<String, String> = when (engine
     EngineState.NotInstalled -> stringResource(R.string.settings_engine_status_not_installed) to
         stringResource(R.string.settings_engine_status_not_installed_summary)
     is EngineState.Installed -> stringResource(R.string.settings_engine_status_installed) to
-        stringResource(R.string.settings_engine_status_installed_summary)
+        (bundleVersion(engine.bundle)?.let { stringResource(R.string.settings_engine_status_version, it) }
+            ?: stringResource(R.string.settings_engine_status_installed_summary))
     EngineState.Starting -> stringResource(R.string.settings_engine_status_starting) to
         stringResource(R.string.settings_engine_status_installed_summary)
-    EngineState.Running -> stringResource(R.string.settings_engine_status_running) to
-        stringResource(R.string.settings_engine_status_running_summary)
+    is EngineState.Running -> stringResource(R.string.settings_engine_status_running) to
+        (bundleVersion(engine.bundle)?.let { stringResource(R.string.settings_engine_status_version, it) }
+            ?: stringResource(R.string.settings_engine_status_running_summary))
     is EngineState.Failed -> stringResource(R.string.settings_engine_status_failed) to failureText(engine.kind)
 }
+
+private fun bundleVersion(bundle: String): String? =
+    Regex("""opencode-termux-(.+?)-[^\s]+\.tar\.gz""").find(bundle)?.groupValues?.get(1)
 
 @Composable
 private fun failureText(kind: EngineState.Failure): String = stringResource(
@@ -139,7 +144,6 @@ private fun failureText(kind: EngineState.Failure): String = stringResource(
 @Composable
 private fun modeTitle(mode: EngineUpdateMode): String = stringResource(
     when (mode) {
-        EngineUpdateMode.AUTO -> R.string.settings_engine_mode_auto
         EngineUpdateMode.NOTIFY -> R.string.settings_engine_mode_notify
         EngineUpdateMode.OFF -> R.string.settings_engine_mode_off
     },
