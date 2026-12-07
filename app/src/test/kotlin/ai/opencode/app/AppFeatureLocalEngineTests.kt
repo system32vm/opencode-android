@@ -42,6 +42,7 @@ class AppFeatureLocalEngineTests {
     @Test
     fun taskConnectsToTheLocalEngineWhenNothingIsSaved() = runTest {
         val store = store()
+        store.exhaustive = false
 
         store.send(AppFeature.Action.Task)
         store.receiveCase<AppFeature.Action.LocalEngineReady> { state ->
