@@ -269,7 +269,7 @@
     <string name="settings_engine_check_update">Buscar actualizaciones</string>
     <string name="settings_engine_checking_update">Buscando…</string>
     <string name="settings_engine_source_title">Fuente del motor</string>
-    <string name="settings_engine_source_ours">Nuestro repo</string>
+    <string name="settings_engine_source_ours" translatable="false">system32vm/opencode-engine</string>
     <string name="settings_engine_source_nemoobc" translatable="false">nemoobc/opencode-termux</string>
     <string name="settings_engine_source_footer">Si no se puede llegar a la fuente elegida, se prueba la otra.</string>
     <string name="settings_engine_files_title">Acceso a archivos</string>
