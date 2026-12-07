@@ -389,17 +389,18 @@ private fun ResonanceOnboardingWords(screen: ResonanceScreen, palette: Resonance
         textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(15.dp))
+    val sourceTitles = EngineSource.entries.associateWith { source ->
+        stringResource(
+            when (source) {
+                EngineSource.OURS -> R.string.settings_engine_source_ours
+                EngineSource.NEMOOBC -> R.string.settings_engine_source_nemoobc
+            },
+        )
+    }
     SettingsSegmentedControl(
         options = EngineSource.entries,
         selected = screen.localEngineSource,
-        title = { source ->
-            stringResource(
-                when (source) {
-                    EngineSource.OURS -> R.string.settings_engine_source_ours
-                    EngineSource.NEMOOBC -> R.string.settings_engine_source_nemoobc
-                },
-            )
-        },
+        title = { sourceTitles.getValue(it) },
         onSelect = { send(ResonanceFeature.Action.LocalEngineSourceTapped(it)) },
     )
     val selectedInfo = screen.localEngineInfos.firstOrNull { it.source == screen.localEngineSource }
