@@ -3,7 +3,6 @@ package ai.opencode.feature.settings.engine
 import ai.opencode.core.sharing.SharedStore
 import ai.opencode.core.store.TestStore
 import ai.opencode.core.testing.TestIsolationRule
-import ai.opencode.core.testing.eventually
 import ai.opencode.feature.settings.SettingsTestShared
 import ai.opencode.server.ServerSharedKeys
 import ai.opencode.server.engine.EngineState
@@ -57,16 +56,15 @@ class EngineSettingsFeatureTests {
         )
 
         store.send(EngineSettingsFeature.Action.Task)
-        assertTrue(eventually { store.state.engine is EngineState.Installed && store.state.updateAvailable })
+        store.finish()
+
+        assertTrue(store.state.engine is EngineState.Installed)
         assertEquals(EngineUpdateMode.NOTIFY, store.state.mode)
         assertTrue(store.state.updateAvailable)
-
-        store.finish()
     }
 
     @Test
     fun installRunsAndClearsBusy() = runTest {
-        val progress = mutableListOf<Pair<Long, Long?>>()
         val store = store(
             client(install = { onProgress ->
                 onProgress(5, 10)
@@ -76,9 +74,11 @@ class EngineSettingsFeatureTests {
         )
 
         store.send(EngineSettingsFeature.Action.InstallTapped)
-        assertTrue(eventually { !store.state.busy && store.state.progress == null })
+        assertTrue(store.state.busy)
 
         store.finish()
+        assertFalse(store.state.busy)
+        assertTrue(store.state.progress == null)
     }
 
     @Test
