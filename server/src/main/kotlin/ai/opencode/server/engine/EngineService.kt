@@ -15,7 +15,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Keeps the embedded `opencode serve` alive in the foreground. The server registers
+ * Keeps the embedded `opencode serve` alive in the foreground while the app's task lives.
+ * Removing the task from Recents stops it; there is no boot autostart. The server registers
  * `service.json` under its home, which is how the client learns the address and password.
  */
 class EngineService : Service() {
@@ -58,7 +59,14 @@ class EngineService : Service() {
             notification(getString(R.string.server_engine_notification_starting)),
         )
         if (process?.isAlive != true) startServer()
-        return START_STICKY
+        return START_NOT_STICKY
+    }
+
+    /** Closing the app from Recents stops the engine with it; it never runs unattended in the background. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        stopServer()
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
 
     private fun paths() = EnginePaths(filesDir, cacheDir)
