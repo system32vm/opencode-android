@@ -628,9 +628,12 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
             else Reduced(
                 state,
                 Effect.run<Action> { send ->
-                    send(Action.LocalEngineSourceChanged(shared(ai.opencode.server.ServerSharedKeys.engineSource).value))
-                    send(Action.LocalEngineSourceInfosChanged(dependency(LocalEngineClient).sourceInfos()))
-                    val server = dependency(LocalEngineClient).ensureLocalServer()
+                    val client = dependency(LocalEngineClient)
+                    val source = shared(ai.opencode.server.ServerSharedKeys.engineSource).value
+                    if (source != state.localEngineSource) send(Action.LocalEngineSourceChanged(source))
+                    val infos = client.sourceInfos()
+                    if (infos.isNotEmpty()) send(Action.LocalEngineSourceInfosChanged(infos))
+                    val server = client.ensureLocalServer()
                     if (server != null) send(Action.LocalEngineReady(server))
                 },
             )
