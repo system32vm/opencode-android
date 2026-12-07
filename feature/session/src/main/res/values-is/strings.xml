@@ -314,4 +314,7 @@
     <string name="session_media_loading_earlier">Hleður…</string>
     <string name="session_media_earlier_failed">Ekki tókst að hlaða eldri skilaboðum. Athugaðu tenginguna og reyndu aftur.</string>
     <string name="session_media_earlier_nothing_new">Ekkert nýtt hér í skilaboðunum sem voru að hlaðast. Eldri skilaboð gætu haft meira.</string>
+    <string name="session_folder_shortcut_downloads">Downloads</string>
+    <string name="session_folder_shortcut_documents">Documents</string>
+    <string name="session_folder_shortcut_storage">Internal storage</string>
 </resources>

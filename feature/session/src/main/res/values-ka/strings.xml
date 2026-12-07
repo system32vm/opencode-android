@@ -314,4 +314,7 @@
     <string name="session_media_loading_earlier">იტვირთება…</string>
     <string name="session_media_earlier_failed">წინა შეტყობინებების ჩატვირთვა ვერ მოხერხდა. შეამოწმეთ კავშირი და სცადეთ ხელახლა.</string>
     <string name="session_media_earlier_nothing_new">ახლახან ჩატვირთულ შეტყობინებებში ახალი არაფერია. შესაძლოა, უფრო ძველებში მეტი იყოს.</string>
+    <string name="session_folder_shortcut_downloads">Downloads</string>
+    <string name="session_folder_shortcut_documents">Documents</string>
+    <string name="session_folder_shortcut_storage">Internal storage</string>
 </resources>

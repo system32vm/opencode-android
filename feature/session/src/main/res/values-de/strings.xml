@@ -314,4 +314,7 @@
     <string name="session_media_loading_earlier">Wird geladen…</string>
     <string name="session_media_earlier_failed">Frühere Nachrichten konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="session_media_earlier_nothing_new">Unter den gerade geladenen Nachrichten ist nichts Neues. Frühere enthalten vielleicht mehr.</string>
+    <string name="session_folder_shortcut_downloads">Downloads</string>
+    <string name="session_folder_shortcut_documents">Documents</string>
+    <string name="session_folder_shortcut_storage">Internal storage</string>
 </resources>

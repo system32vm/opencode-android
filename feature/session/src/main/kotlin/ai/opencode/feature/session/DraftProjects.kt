@@ -18,6 +18,7 @@ import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.server.model.OpenCodeProject
 import ai.opencode.feature.composer.OpenCodeBottomSheet
+import android.os.Environment
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -616,6 +617,35 @@ fun FolderBrowserView(store: StoreOf<FolderBrowserFeature.State, FolderBrowserFe
             val loaded = (listing as? FolderBrowserFeature.Listing.Loaded)?.listing
             val folders = loaded?.folders?.let { visibleFolders(it, filter) }.orEmpty()
             LazyColumn(Modifier.fillMaxWidth(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
+                // Fork: climbing from the engine home to "/" fails server-side, so the shared
+                // folders get direct entries when the server is this phone's own engine.
+                if (state.routes.firstOrNull() == route && (state.server.url.contains("127.0.0.1") || state.server.url.contains("localhost"))) {
+                    val shortcuts = listOf(
+                        stringResource(R.string.session_folder_shortcut_downloads) to
+                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath,
+                        stringResource(R.string.session_folder_shortcut_documents) to
+                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS).absolutePath,
+                        stringResource(R.string.session_folder_shortcut_storage) to
+                            Environment.getExternalStorageDirectory().absolutePath,
+                    )
+                    items(shortcuts, key = { it.second }) { (label, path) ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) {
+                                    store.send(FolderBrowserFeature.Action.RoutesChanged(state.routes + FolderBrowserFeature.Route(path)))
+                                }
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 20.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            OpenCodeIcon(SFSymbol.Folder, contentDescription = null, size = 22.dp, tint = OpenCodeTheme.colors.accent)
+                            Text(label, style = OpenCodeTextStyles.body, color = OpenCodeTheme.colors.accent, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            OpenCodeIcon(SFSymbol.ChevronRight, contentDescription = null, size = 16.dp, tint = OpenCodeTheme.colors.tertiaryText)
+                        }
+                    }
+                }
                 items(folders, key = { it }) { folder ->
                     Row(
                         Modifier

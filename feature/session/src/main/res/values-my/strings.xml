@@ -304,4 +304,7 @@
     <string name="session_media_loading_earlier">တင်နေသည်…</string>
     <string name="session_media_earlier_failed">အစောပိုင်း မက်ဆေ့ဂျ်များကို မဖွင့်နိုင်ပါ။ သင့်ချိတ်ဆက်မှုကို စစ်ပြီး ပြန်ကြိုးစားပါ။</string>
     <string name="session_media_earlier_nothing_new">ယခုလေးတင် ဖွင့်ထားသော မက်ဆေ့ဂျ်များတွင် အသစ်ဘာမှ မရှိပါ။ ပိုစောသော မက်ဆေ့ဂျ်များတွင် ရှိနိုင်ပါသည်။</string>
+    <string name="session_folder_shortcut_downloads">Downloads</string>
+    <string name="session_folder_shortcut_documents">Documents</string>
+    <string name="session_folder_shortcut_storage">Internal storage</string>
 </resources>

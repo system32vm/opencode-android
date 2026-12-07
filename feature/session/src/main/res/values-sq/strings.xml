@@ -314,4 +314,7 @@
     <string name="session_media_loading_earlier">Po ngarkohet…</string>
     <string name="session_media_earlier_failed">Mesazhet e mëparshme nuk u ngarkuan dot. Kontrollo lidhjen dhe provo sërish.</string>
     <string name="session_media_earlier_nothing_new">Asgjë e re te mesazhet që sapo u ngarkuan. Të mëparshmet mund të kenë më shumë.</string>
+    <string name="session_folder_shortcut_downloads">Downloads</string>
+    <string name="session_folder_shortcut_documents">Documents</string>
+    <string name="session_folder_shortcut_storage">Internal storage</string>
 </resources>

@@ -314,4 +314,7 @@
     <string name="session_media_loading_earlier">Laddar…</string>
     <string name="session_media_earlier_failed">Kunde inte ladda tidigare meddelanden. Kontrollera anslutningen och försök igen.</string>
     <string name="session_media_earlier_nothing_new">Inget nytt bland de meddelanden som just laddades. Tidigare meddelanden kan innehålla mer.</string>
+    <string name="session_folder_shortcut_downloads">Downloads</string>
+    <string name="session_folder_shortcut_documents">Documents</string>
+    <string name="session_folder_shortcut_storage">Internal storage</string>
 </resources>

@@ -324,4 +324,7 @@
     <string name="session_media_loading_earlier">Cargando…</string>
     <string name="session_media_earlier_failed">No se pudieron cargar los mensajes anteriores. Comprueba tu conexión y vuelve a intentarlo.</string>
     <string name="session_media_earlier_nothing_new">No hay nada nuevo en los mensajes recién cargados. Puede que los anteriores tengan más.</string>
+    <string name="session_folder_shortcut_downloads">Descargas</string>
+    <string name="session_folder_shortcut_documents">Documentos</string>
+    <string name="session_folder_shortcut_storage">Almacenamiento interno</string>
 </resources>
