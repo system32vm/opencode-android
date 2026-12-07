@@ -2,6 +2,7 @@ package ai.opencode.app
 
 import ai.opencode.core.store.TestStore
 import ai.opencode.core.testing.TestIsolationRule
+import ai.opencode.feature.settings.onboarding.ResonanceFeature
 import ai.opencode.server.LocalNetworkPermission
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeServer
@@ -29,11 +30,12 @@ class AppFeatureLocalEngineTests {
             health = {},
             homeSnapshot = { emptySnapshot },
         ),
+        engine: LocalEngineClient = LocalEngineClient.testValue.copy(ensureLocalServer = { local }),
     ): TestStore<AppFeature.State, AppFeature.Action> {
         effects = detachedScope(coroutineContext)
         return shared.appStore(shared.appState(), effects) {
             this[OpenCodeClient] = client
-            this[LocalEngineClient] = LocalEngineClient.testValue.copy(ensureLocalServer = { local })
+            this[LocalEngineClient] = engine
             this[ServerLinkClient] = ServerLinkClient.testValue.copy(probe = { it })
             this[LocalNetworkPermission] = LocalNetworkPermission.testValue
         }
@@ -48,6 +50,38 @@ class AppFeatureLocalEngineTests {
         store.receiveCase<AppFeature.Action.LocalEngineReady> { state ->
             assertEquals(local.persistenceID, state.savedServer.value?.persistenceID)
             assertEquals(AppFeature.State.Connection.Connecting, state.connection)
+            state
+        }
+        assertTrue(store.state.savedServers.value.any { it.persistenceID == local.persistenceID })
+
+        effects.skipInFlightEffects()
+        store.finish()
+    }
+
+    /** First run, nothing installed: Run on This Phone installs the engine and lands on it, no pairing. */
+    @Test
+    fun installLocalEngineFromOnboardingConnects() = runTest {
+        val store = store(
+            engine = LocalEngineClient.testValue.copy(
+                ensureLocalServer = { local },
+                install = { onProgress ->
+                    onProgress(5, 10)
+                    onProgress(10, 10)
+                    Result.success(Unit)
+                },
+            ),
+        )
+        store.exhaustive = false
+
+        store.send(
+            AppFeature.Action.Resonance(
+                ResonanceFeature.Action.Delegate(ResonanceFeature.Request.InstallLocalEngine),
+            ),
+        )
+        store.receiveCase<AppFeature.Action.LocalEngineReady> { state ->
+            assertEquals(local.persistenceID, state.savedServer.value?.persistenceID)
+            assertEquals(AppFeature.State.Connection.Connecting, state.connection)
+            assertTrue(state.localEngineProgress == null)
             state
         }
         assertTrue(store.state.savedServers.value.any { it.persistenceID == local.persistenceID })

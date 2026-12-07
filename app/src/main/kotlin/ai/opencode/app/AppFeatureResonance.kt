@@ -14,6 +14,11 @@ import ai.opencode.server.OpenCodePairingLink
 import ai.opencode.server.friendlyName
 import java.net.URI
 import ai.opencode.feature.settings.R as SettingsR
+import ai.opencode.server.engine.EngineState
+import ai.opencode.server.engine.LocalEngineClient
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * The first run's Resonance onboarding over the real pairing flow: its requests run the same scan,
@@ -98,7 +103,43 @@ private fun AppFeature.resonanceRequest(
             )
             return cancelConnection(cleared)
         }
+
+        ResonanceFeature.Request.InstallLocalEngine -> return installLocalEngine(state)
     }
+}
+
+/** Fork: the onboarding's Run on This Phone: install the embedded engine when needed, then connect to it like pairing landed. */
+internal fun AppFeature.installLocalEngine(state: AppFeature.State): Reduced<AppFeature.State, AppFeature.Action> {
+    if (state.localEngineProgress != null) return Reduced(state)
+    val client = dependency(LocalEngineClient)
+    return Reduced(
+        state.copy(localEngineProgress = localized(SettingsR.string.settings_resonance_local_engine_downloading)),
+        Effect.run<AppFeature.Action> { send ->
+            coroutineScope {
+                val progress = Channel<Pair<Long, Long?>>(Channel.UNLIMITED)
+                val forward = launch {
+                    for ((downloaded, total) in progress) {
+                        send(AppFeature.Action.LocalEngineProgress(downloaded, total))
+                    }
+                }
+                val installed = when (client.state()) {
+                    is EngineState.Installed, EngineState.Running, EngineState.Starting -> true
+                    else -> false
+                }
+                val result = if (installed) {
+                    Result.success(Unit)
+                } else {
+                    client.install { downloaded, total -> progress.trySend(downloaded to total) }
+                }
+                progress.close()
+                forward.join()
+                send(AppFeature.Action.LocalEngineInstallFinished)
+                if (result.isSuccess) {
+                    client.ensureLocalServer()?.let { send(AppFeature.Action.LocalEngineReady(it)) }
+                }
+            }
+        },
+    )
 }
 
 /**
@@ -242,6 +283,7 @@ internal val AppFeature.State.resonanceScreen: ResonanceScreen
             isConnectEnabled = connectionProgressLabel == null &&
                 (resonance.manualMethod == ResonanceFeature.ManualMethod.link || headerProblem == null),
             namePrompt = namePrompt,
+            localEngineProgress = localEngineProgress,
             deepLink = pending?.let { ResonanceScreen.DeepLink(id = it.id, title = it.title, message = it.message) },
         )
         // The sheet's own attempt shows on its Connect button, over the page it opened from.

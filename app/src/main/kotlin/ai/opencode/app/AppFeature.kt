@@ -32,6 +32,7 @@ import ai.opencode.feature.drawer.keepingSettings
 import ai.opencode.feature.drawer.persistingSnapshot
 import ai.opencode.feature.media.BrowserFeature
 import ai.opencode.feature.session.SessionFeature
+import ai.opencode.feature.settings.R as SettingsR
 import ai.opencode.feature.settings.onboarding.ResonanceFeature
 import ai.opencode.feature.system.NotificationDestination
 import ai.opencode.feature.system.SessionDirectory
@@ -103,6 +104,8 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         val voiceDelegatorLocation: ClientToolsLocation? = null,
         val voiceOpenSession: VoiceOpenSessionFeature.State = VoiceOpenSessionFeature.State(),
         val connection: Connection = Connection.Idle,
+        /** Fork: the embedded engine install's progress label on the first-run onboarding, null when idle. */
+        val localEngineProgress: String? = null,
         val connectionGeneration: Int = 0,
         val connectionAttempt: ConnectionAttempt? = null,
         val home: HomeFeature.State? = null,
@@ -463,6 +466,10 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         data object Task : Action
         /** The embedded engine answered on loopback and is now the saved server. */
         data class LocalEngineReady(val server: OpenCodeServer) : Action
+        /** Fork: a download tick of the first-run embedded engine install. */
+        data class LocalEngineProgress(val downloaded: Long, val total: Long?) : Action
+        /** Fork: the first-run embedded engine install ended (success or failure). */
+        data object LocalEngineInstallFinished : Action
         data class ForegroundChanged(val isInForeground: Boolean) : Action
         data class ServerURLChanged(val value: String) : Action
         data class UsernameChanged(val value: String) : Action
@@ -622,6 +629,16 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
             action.server.remember()
             connect(state.load(action.server))
         }
+        is Action.LocalEngineProgress -> Reduced(
+            state.copy(
+                localEngineProgress = if (action.total != null && action.total > 0) {
+                    localized(SettingsR.string.settings_resonance_local_engine_downloading_percent, (action.downloaded * 100 / action.total).toInt())
+                } else {
+                    localized(SettingsR.string.settings_resonance_local_engine_downloading_size, action.downloaded / 1_000_000)
+                },
+            ),
+        )
+        Action.LocalEngineInstallFinished -> Reduced(state.copy(localEngineProgress = null))
         is Action.ForegroundChanged -> {
             if (state.isInForeground != action.isInForeground) AppLog.app.info { if (action.isInForeground) "Foreground" else "Background" }
             Reduced(state.copy(isInForeground = action.isInForeground))

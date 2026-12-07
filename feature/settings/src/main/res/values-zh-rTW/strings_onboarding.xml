@@ -71,4 +71,8 @@
     <string name="settings_resonance_header_add">新增標頭</string>
     <string name="settings_resonance_headers_detail">隨每個要求傳送，供伺服器前端的代理服務（如 Cloudflare Access）使用。</string>
     <string name="settings_resonance_pair">配對</string>
+    <string name="settings_resonance_local_engine">Run on This Phone</string>
+    <string name="settings_resonance_local_engine_downloading">Downloading Engine…</string>
+    <string name="settings_resonance_local_engine_downloading_percent">Downloading Engine… %1$d%%</string>
+    <string name="settings_resonance_local_engine_downloading_size">Downloading Engine… %1$d MB</string>
 </resources>

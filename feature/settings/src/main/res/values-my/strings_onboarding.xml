@@ -71,4 +71,8 @@
     <string name="settings_resonance_header_add">ခေါင်းစီးထည့်ပါ</string>
     <string name="settings_resonance_headers_detail">ဆာဗာရှေ့ရှိ Cloudflare Access ကဲ့သို့သော ပရောက်စီအတွက် တောင်းဆိုချက်တိုင်းနှင့်အတူ ပို့ပါသည်။</string>
     <string name="settings_resonance_pair">တွဲချိတ်ခြင်း</string>
+    <string name="settings_resonance_local_engine">Run on This Phone</string>
+    <string name="settings_resonance_local_engine_downloading">Downloading Engine…</string>
+    <string name="settings_resonance_local_engine_downloading_percent">Downloading Engine… %1$d%%</string>
+    <string name="settings_resonance_local_engine_downloading_size">Downloading Engine… %1$d MB</string>
 </resources>

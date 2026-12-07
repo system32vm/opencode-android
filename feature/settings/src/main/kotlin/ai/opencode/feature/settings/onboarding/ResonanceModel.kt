@@ -49,6 +49,8 @@ data class ResonanceScreen(
     val isConnectEnabled: Boolean = false,
     /** The server name field's placeholder: the name the typed link suggests, or empty. */
     val namePrompt: String = "",
+    /** Fork: the embedded engine's install progress on the onboarding's button, null when idle. */
+    val localEngineProgress: String? = null,
 ) {
     sealed interface Page {
         /** Pair with your computer: Desktop or CLI steps, Scan Code, Add Server Manually. */

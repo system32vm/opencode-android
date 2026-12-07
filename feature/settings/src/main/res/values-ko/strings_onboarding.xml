@@ -71,4 +71,8 @@
     <string name="settings_resonance_header_add">헤더 추가</string>
     <string name="settings_resonance_headers_detail">Cloudflare Access 같은 서버 앞단의 프록시에 매 요청마다 전송돼요.</string>
     <string name="settings_resonance_pair">페어링</string>
+    <string name="settings_resonance_local_engine">Run on This Phone</string>
+    <string name="settings_resonance_local_engine_downloading">Downloading Engine…</string>
+    <string name="settings_resonance_local_engine_downloading_percent">Downloading Engine… %1$d%%</string>
+    <string name="settings_resonance_local_engine_downloading_size">Downloading Engine… %1$d MB</string>
 </resources>

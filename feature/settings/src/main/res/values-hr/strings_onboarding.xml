@@ -71,4 +71,8 @@
     <string name="settings_resonance_header_add">Dodaj zaglavlje</string>
     <string name="settings_resonance_headers_detail">Šalju se uz svaki zahtjev za posrednički poslužitelj kao što je Cloudflare Access.</string>
     <string name="settings_resonance_pair">Upari</string>
+    <string name="settings_resonance_local_engine">Run on This Phone</string>
+    <string name="settings_resonance_local_engine_downloading">Downloading Engine…</string>
+    <string name="settings_resonance_local_engine_downloading_percent">Downloading Engine… %1$d%%</string>
+    <string name="settings_resonance_local_engine_downloading_size">Downloading Engine… %1$d MB</string>
 </resources>

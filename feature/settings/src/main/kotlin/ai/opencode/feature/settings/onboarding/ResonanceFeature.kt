@@ -106,6 +106,9 @@ class ResonanceFeature : Reducer<ResonanceFeature.State, ResonanceFeature.Action
 
         /** The failure's Cancel: back to the onboarding. */
         data object BackToOnboarding : Request
+
+        /** Fork: run the embedded engine on this phone (it installs it first when needed). */
+        data object InstallLocalEngine : Request
     }
 
     sealed interface Action {
@@ -128,6 +131,8 @@ class ResonanceFeature : Reducer<ResonanceFeature.State, ResonanceFeature.Action
         data object PastedLabelExpired : Action
         data object ConnectTapped : Action
         data object CancelPairingTapped : Action
+        /** Fork: the onboarding's Run on This Phone button. */
+        data object LocalEngineTapped : Action
         data object TryAgainTapped : Action
         data object FailureCancelTapped : Action
 
@@ -173,6 +178,8 @@ class ResonanceFeature : Reducer<ResonanceFeature.State, ResonanceFeature.Action
                 dependency(HapticsClient).play(Haptic.selection)
                 Reduced(state.copy(mode = action.mode))
             }
+
+        Action.LocalEngineTapped -> Reduced(state, Effect.send(Action.Delegate(Request.InstallLocalEngine)))
 
         Action.ScanTapped -> {
             val camera = dependency(ServerCameraClient)

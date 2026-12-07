@@ -71,4 +71,8 @@
     <string name="settings_resonance_header_add">Προσθήκη κεφαλίδας</string>
     <string name="settings_resonance_headers_detail">Αποστέλλονται με κάθε αίτημα, για ενδιάμεσο διακομιστή όπως το Cloudflare Access.</string>
     <string name="settings_resonance_pair">Ζευγοποίηση</string>
+    <string name="settings_resonance_local_engine">Run on This Phone</string>
+    <string name="settings_resonance_local_engine_downloading">Downloading Engine…</string>
+    <string name="settings_resonance_local_engine_downloading_percent">Downloading Engine… %1$d%%</string>
+    <string name="settings_resonance_local_engine_downloading_size">Downloading Engine… %1$d MB</string>
 </resources>
