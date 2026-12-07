@@ -23,6 +23,7 @@ import ai.opencode.core.ui.accessibilityFocusRequest
 import ai.opencode.core.ui.rememberAccessibilityFocusRequest
 import ai.opencode.feature.settings.connection.ConnectionCard
 import ai.opencode.feature.settings.connection.ServerPage
+import ai.opencode.feature.settings.engine.EngineSettingsView
 import ai.opencode.feature.settings.serverdetails.ServerDetailsPage
 import ai.opencode.feature.settings.whatsnew.WhatsNewDetailPage
 import ai.opencode.feature.settings.whatsnew.WhatsNewListPage
@@ -144,6 +145,7 @@ private fun SettingsPageContent(store: SettingsStore, page: SettingsPage) {
         SettingsPage.CallHistory -> CallHistoryView(store)
         is SettingsPage.CallReplay -> CallReplayView(store, page.log)
         SettingsPage.Notifications -> NotificationSettingsView(store)
+        SettingsPage.Engine -> EngineSettingsView(store)
         SettingsPage.WhatsNew -> WhatsNewListPage(store)
         is SettingsPage.WhatsNewDetail -> WhatsNewDetailPage(store, page.entryID)
         SettingsPage.WhatsNewSmallerChanges -> WhatsNewSmallerListPage(store)
@@ -289,6 +291,10 @@ private fun SettingsRootPage(store: SettingsStore) {
                     SettingsRow(stringResource(R.string.settings_notifications_title), "bell.badge.fill", SettingsTint.Red, modifier = returnFocus.on(SettingsPage.Notifications)) {
                         push(SettingsPage.Notifications)
                     }
+                }
+                SettingsDivider(inset = true)
+                SettingsRow(stringResource(R.string.settings_engine_title), "server.rack", SettingsTint.Gray, modifier = returnFocus.on(SettingsPage.Engine)) {
+                    push(SettingsPage.Engine)
                 }
             }
             settingsSection(key = "whats-new") {

@@ -7,6 +7,7 @@ import ai.opencode.core.store.combine
 import ai.opencode.core.store.ifLet
 import ai.opencode.core.store.map
 import ai.opencode.core.store.scope
+import ai.opencode.feature.settings.engine.EngineSettingsFeature
 import ai.opencode.feature.settings.serverdetails.ServerDetailsFeature
 import ai.opencode.feature.settings.whatsnew.WhatsNewEntry
 import ai.opencode.feature.settings.whatsnew.WhatsNewFeature
@@ -54,6 +55,8 @@ sealed interface SettingsPage {
     /** Settings › Voice › Call History › one call (`VoiceCallReplayView`, `:feature:voice`). */
     data class CallReplay(val log: VoiceCallLog) : SettingsPage
     data object Notifications : SettingsPage
+    /** Settings › Local engine: the embedded on-phone engine. */
+    data object Engine : SettingsPage
     data object WhatsNew : SettingsPage
     /** One entry's page in What's New. */
     data class WhatsNewDetail(val entryID: String) : SettingsPage
@@ -98,6 +101,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         val serverDetails: ServerDetailsFeature.State? = null,
         val modelVisibility: ModelVisibilityFeature.State? = null,
         val voice: VoiceSettingsFeature.State = VoiceSettingsFeature.State(),
+        val engine: EngineSettingsFeature.State? = null,
     ) {
         enum class Root { settings, whatsNew }
 
@@ -145,6 +149,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         data class Settings(val action: HomeSettingsFeature.Action) : Action
         data class WhatsNew(val action: WhatsNewFeature.Action) : Action
         data class ServerDetails(val action: ServerDetailsFeature.Action) : Action
+        data class Engine(val action: EngineSettingsFeature.Action) : Action
         data class ModelVisibility(val action: ModelVisibilityFeature.Action) : Action
         data class Voice(val action: VoiceSettingsFeature.Action) : Action
 
@@ -197,20 +202,28 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         ),
         ifLet(
             parent = ifLet(
-                parent = core,
-                state = { it.serverDetails },
-                setState = { s, c -> s.copy(serverDetails = c) },
-                action = { (it as? Action.ServerDetails)?.action },
-                embed = { Action.ServerDetails(it) },
-                child = ServerDetailsFeature(),
+                parent = ifLet(
+                    parent = core,
+                    state = { it.serverDetails },
+                    setState = { s, c -> s.copy(serverDetails = c) },
+                    action = { (it as? Action.ServerDetails)?.action },
+                    embed = { Action.ServerDetails(it) },
+                    child = ServerDetailsFeature(),
+                    childID = { it.server.persistenceID },
+                ),
+                state = { it.modelVisibility },
+                setState = { s, c -> s.copy(modelVisibility = c) },
+                action = { (it as? Action.ModelVisibility)?.action },
+                embed = { Action.ModelVisibility(it) },
+                child = ModelVisibilityFeature(),
                 childID = { it.server.persistenceID },
             ),
-            state = { it.modelVisibility },
-            setState = { s, c -> s.copy(modelVisibility = c) },
-            action = { (it as? Action.ModelVisibility)?.action },
-            embed = { Action.ModelVisibility(it) },
-            child = ModelVisibilityFeature(),
-            childID = { it.server.persistenceID },
+            state = { it.engine },
+            setState = { s, c -> s.copy(engine = c) },
+            action = { (it as? Action.Engine)?.action },
+            embed = { Action.Engine(it) },
+            child = EngineSettingsFeature(),
+            childID = { "local" },
         ),
     )
 
@@ -261,7 +274,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         )
         is Action.Settings -> Reduced(state)
         is Action.WhatsNew -> whatsNew(state, action.action)
-        is Action.ServerDetails, is Action.ModelVisibility, is Action.Voice -> Reduced(state)
+        is Action.ServerDetails, is Action.ModelVisibility, is Action.Voice, is Action.Engine -> Reduced(state)
         is Action.Delegate -> when (action.action) {
             else -> Reduced(state)
         }
@@ -291,6 +304,8 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
                 if (server != null && next.modelVisibility?.server?.persistenceID != server.persistenceID) {
                     next = next.copy(modelVisibility = ModelVisibilityFeature.State(server))
                 }
+            SettingsPage.Engine ->
+                if (next.engine == null) next = next.copy(engine = EngineSettingsFeature.State())
             else -> Unit
         }
         return Reduced(next)
@@ -301,6 +316,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         var next = state.copy(path = path)
         if (SettingsPage.ServerDetails !in path) next = next.copy(serverDetails = null)
         if (path.none { it == SettingsPage.Models || it is SettingsPage.ModelProvider }) next = next.copy(modelVisibility = null)
+        if (SettingsPage.Engine !in path) next = next.copy(engine = null)
         var effect: Effect<Action> = Effect.none()
         if (SettingsPage.CallVoicePicker in state.path && SettingsPage.CallVoicePicker !in path) {
             effect = Effect.send(Action.Voice(VoiceSettingsFeature.Action.VoicePickerDisappeared))
