@@ -75,6 +75,6 @@
     <string name="settings_resonance_local_engine_downloading">Descargando motor…</string>
     <string name="settings_resonance_local_engine_downloading_percent">Descargando motor… %1$d%%</string>
     <string name="settings_resonance_local_engine_downloading_size">Descargando motor… %1$d MB</string>
-    <string name="settings_resonance_local_title">OpenCode en este teléfono</string>
+    <string name="settings_resonance_local_title" translatable="false">OpenCode Local</string>
     <string name="settings_resonance_local_subtitle">El motor funciona en este teléfono. No necesitas una computadora.</string>
 </resources>

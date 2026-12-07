@@ -75,6 +75,6 @@
     <string name="settings_resonance_local_engine_downloading">Downloading Engine…</string>
     <string name="settings_resonance_local_engine_downloading_percent">Downloading Engine… %1$d%%</string>
     <string name="settings_resonance_local_engine_downloading_size">Downloading Engine… %1$d MB</string>
-    <string name="settings_resonance_local_title">OpenCode on this phone</string>
+    <string name="settings_resonance_local_title" translatable="false">OpenCode Local</string>
     <string name="settings_resonance_local_subtitle">The engine runs on this phone. No computer needed.</string>
 </resources>
