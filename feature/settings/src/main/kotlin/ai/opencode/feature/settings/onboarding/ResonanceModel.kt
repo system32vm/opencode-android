@@ -53,7 +53,7 @@ data class ResonanceScreen(
     val localEngineProgress: String? = null,
 ) {
     sealed interface Page {
-        /** Pair with your computer: Desktop or CLI steps, Scan Code, Add Server Manually. */
+        /** Fork first run: the local engine on this phone first; pairing a computer secondary. */
         data object Onboarding : Page
 
         /** The scanner: a live camera, or no camera (denied or none). */

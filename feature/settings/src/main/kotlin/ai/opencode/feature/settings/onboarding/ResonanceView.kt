@@ -309,7 +309,7 @@ private fun ResonanceStatusAnnouncement(screen: ResonanceScreen) {
     )
 }
 
-/** Pair with your computer: Desktop or CLI steps, Scan Code and Add Server Manually. */
+/** Fork first run: run the local engine on this phone; pairing a computer stays secondary (Scan Code, Add Server Manually). */
 @Composable
 private fun ResonanceOnboardingPage(
     screen: ResonanceScreen,
@@ -323,17 +323,13 @@ private fun ResonanceOnboardingPage(
     val actions: @Composable () -> Unit = {
         ResonanceActions {
             ResonancePrimaryButton(
-                stringResource(R.string.settings_resonance_scan_code),
-                palette,
-                onClick = { send(ResonanceFeature.Action.ScanTapped) },
-                symbol = SFSymbol.QrcodeViewfinder,
-            )
-            ResonanceQuietButton(stringResource(R.string.settings_resonance_add_manually), palette, onClick = { send(ResonanceFeature.Action.AddManuallyTapped) })
-            ResonanceQuietButton(
                 screen.localEngineProgress ?: stringResource(R.string.settings_resonance_local_engine),
                 palette,
                 onClick = { send(ResonanceFeature.Action.LocalEngineTapped) },
+                enabled = screen.localEngineProgress == null,
             )
+            ResonanceQuietButton(stringResource(R.string.settings_resonance_scan_code), palette, onClick = { send(ResonanceFeature.Action.ScanTapped) })
+            ResonanceQuietButton(stringResource(R.string.settings_resonance_add_manually), palette, onClick = { send(ResonanceFeature.Action.AddManuallyTapped) })
         }
     }
     if (!layout.flowing) {
@@ -347,7 +343,7 @@ private fun ResonanceOnboardingPage(
             actions = actions,
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ResonanceOnboardingWords(screen.mode, palette, layout, send, onCopy)
+                ResonanceOnboardingWords(palette)
             }
         }
     } else {
@@ -357,45 +353,38 @@ private fun ResonanceOnboardingPage(
             reservesMark = true,
             actions = {
                 ResonancePrimaryButton(
-                    stringResource(R.string.settings_resonance_scan_code),
-                    palette,
-                    onClick = { send(ResonanceFeature.Action.ScanTapped) },
-                    symbol = SFSymbol.QrcodeViewfinder,
-                )
-                ResonanceQuietButton(stringResource(R.string.settings_resonance_add_manually), palette, onClick = { send(ResonanceFeature.Action.AddManuallyTapped) })
-                ResonanceQuietButton(
                     screen.localEngineProgress ?: stringResource(R.string.settings_resonance_local_engine),
                     palette,
                     onClick = { send(ResonanceFeature.Action.LocalEngineTapped) },
+                    enabled = screen.localEngineProgress == null,
                 )
+                ResonanceQuietButton(stringResource(R.string.settings_resonance_scan_code), palette, onClick = { send(ResonanceFeature.Action.ScanTapped) })
+                ResonanceQuietButton(stringResource(R.string.settings_resonance_add_manually), palette, onClick = { send(ResonanceFeature.Action.AddManuallyTapped) })
             },
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ResonanceOnboardingWords(screen.mode, palette, layout, send, onCopy)
+                ResonanceOnboardingWords(palette)
             }
         }
     }
 }
 
 @Composable
-private fun ResonanceOnboardingWords(
-    mode: ResonanceFeature.Mode,
-    palette: ResonancePalette,
-    layout: ResonancePageLayout,
-    send: (ResonanceFeature.Action) -> Unit,
-    onCopy: (String) -> Unit,
-) {
+private fun ResonanceOnboardingWords(palette: ResonancePalette) {
     Text(
-        stringResource(R.string.settings_resonance_title),
+        stringResource(R.string.settings_resonance_local_title),
         style = ResonanceText.title,
         color = palette.fg,
         textAlign = TextAlign.Center,
         modifier = Modifier.semantics { heading() },
     )
     Spacer(Modifier.height(7.dp))
-    ResonanceModePicker(mode, palette, layout.reduceMotion, onSelect = { send(ResonanceFeature.Action.ModeTapped(it)) })
-    Spacer(Modifier.height(15.dp))
-    ResonanceSteps(mode, palette, layout, onCopy)
+    Text(
+        stringResource(R.string.settings_resonance_local_subtitle),
+        style = ResonanceText.body,
+        color = palette.fg2,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /** Desktop or CLI: a two-segment control whose thumb slides. */

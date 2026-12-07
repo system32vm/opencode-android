@@ -33,6 +33,8 @@
     <string name="settings_resonance_copy_command">Copy %1$s</string>
     <string name="settings_resonance_scan_code">Scan Code</string>
     <string name="settings_resonance_add_manually">Add Server Manually</string>
+    <string name="settings_resonance_local_title">OpenCode on this phone</string>
+    <string name="settings_resonance_local_subtitle">The engine runs on this phone. No computer needed.</string>
     <string name="settings_resonance_local_engine">Run on This Phone</string>
     <string name="settings_resonance_local_engine_downloading">Downloading Engine…</string>
     <string name="settings_resonance_local_engine_downloading_percent">Downloading Engine… %1$d%%</string>
