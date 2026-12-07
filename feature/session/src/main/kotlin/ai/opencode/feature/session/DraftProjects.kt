@@ -616,18 +616,18 @@ fun FolderBrowserView(store: StoreOf<FolderBrowserFeature.State, FolderBrowserFe
         Box(Modifier.fillMaxWidth().heightIn(min = 240.dp).weight(1f, fill = false)) {
             val loaded = (listing as? FolderBrowserFeature.Listing.Loaded)?.listing
             val folders = loaded?.folders?.let { visibleFolders(it, filter) }.orEmpty()
+            val shortcuts = listOf(
+                stringResource(R.string.session_folder_shortcut_downloads) to
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath,
+                stringResource(R.string.session_folder_shortcut_documents) to
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS).absolutePath,
+                stringResource(R.string.session_folder_shortcut_storage) to
+                    Environment.getExternalStorageDirectory().absolutePath,
+            )
             LazyColumn(Modifier.fillMaxWidth(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
                 // Fork: climbing from the engine home to "/" fails server-side, so the shared
                 // folders get direct entries when the server is this phone's own engine.
                 if (state.routes.firstOrNull() == route && (state.server.url.contains("127.0.0.1") || state.server.url.contains("localhost"))) {
-                    val shortcuts = listOf(
-                        stringResource(R.string.session_folder_shortcut_downloads) to
-                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath,
-                        stringResource(R.string.session_folder_shortcut_documents) to
-                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS).absolutePath,
-                        stringResource(R.string.session_folder_shortcut_storage) to
-                            Environment.getExternalStorageDirectory().absolutePath,
-                    )
                     items(shortcuts, key = { it.second }) { (label, path) ->
                         Row(
                             Modifier
