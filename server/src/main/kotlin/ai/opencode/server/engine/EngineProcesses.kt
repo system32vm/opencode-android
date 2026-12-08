@@ -7,15 +7,21 @@ import java.util.concurrent.TimeUnit
 object EngineProcesses {
     data class Spec(val command: List<String>, val workDir: File, val env: Map<String, String>)
 
-    fun env(homeDir: File, vendorDir: File, tmpDir: File): Map<String, String> {
-        homeDir.mkdirs()
-        tmpDir.mkdirs()
+    fun env(paths: EnginePaths, vendorDir: File): Map<String, String> {
+        paths.homeDir.mkdirs()
+        paths.termuxTmpDir.mkdirs()
+        val prefix = paths.prefixDir.absolutePath
         return linkedMapOf(
-            "HOME" to homeDir.absolutePath,
-            "TMPDIR" to tmpDir.absolutePath,
+            "HOME" to paths.homeDir.absolutePath,
+            "PREFIX" to prefix,
+            "TERMUX_PREFIX" to prefix,
+            "TMPDIR" to paths.termuxTmpDir.absolutePath,
             // The interp-only patch (no RPATH, which segfaults this binary): vendor serves libstdc++/libgcc.
             "LD_LIBRARY_PATH" to vendorDir.absolutePath,
-            "PATH" to "/system/bin:/system/xbin",
+            "PATH" to "$prefix/bin:/system/bin:/system/xbin",
+            "SHELL" to "$prefix/bin/bash",
+            "APT_CONFIG" to "$prefix/etc/apt/opencode.conf",
+            "DPKG_ADMINDIR" to "$prefix/var/lib/dpkg",
             "TERM" to "xterm-256color",
         )
     }
@@ -28,7 +34,7 @@ object EngineProcesses {
                 "--hostname", "127.0.0.1", "--port", "4096",
             ),
             workDir = paths.workDir,
-            env = env(paths.homeDir, paths.vendorDir, File(paths.cacheDir, "tmp")),
+            env = env(paths, paths.vendorDir),
         )
     }
 

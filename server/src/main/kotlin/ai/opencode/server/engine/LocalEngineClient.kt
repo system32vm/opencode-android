@@ -25,6 +25,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.io.InputStream
+import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
 /**
@@ -72,6 +74,7 @@ data class LocalEngineClient(
             val context = dependency(AppContext).applicationContext
             val store = LocalEngineStore(
                 paths = EnginePaths(context.filesDir, context.cacheDir),
+                openTermuxBootstrap = { runCatching { context.assets.open("termux-bootstrap.tar.gz") }.getOrNull() },
                 startService = {
                     context.startForegroundService(Intent(context, EngineService::class.java))
                 },
@@ -121,6 +124,7 @@ class LocalEngineStore(
         .followSslRedirects(true)
         .build(),
     private val releaseBases: List<String> = DEFAULT_RELEASE_BASES,
+    private val openTermuxBootstrap: () -> InputStream? = { null },
 ) {
     private val lock = Any()
 
@@ -286,6 +290,9 @@ class LocalEngineStore(
         val patchedDns = EngineDnsPatch.patch(File(root, "vendor/ld-musl.so"))
         AppLog.app.info { "engine: loader dns paths repointed ($patchedDns)" }
         writeDnsFiles()
+        val prefixReady = TermuxBootstrap.ensure(paths, openTermuxBootstrap)
+        AppLog.app.info { "engine: termux prefix ready=$prefixReady" }
+        ensureSharedStorageLink()
         val engine = File(root, "vendor/opencode")
         val loader = File(root, "vendor/ld-musl.so")
         if (!engine.isFile || !loader.isFile) {
@@ -314,6 +321,14 @@ class LocalEngineStore(
             if (probeVersion(paths.engineDir, directOnly = true) != 0) {
                 throw EngineInstallException(EngineState.Failure.EngineStart, "final smoke failed")
             }
+            val apt = File(paths.prefixDir, "bin/apt")
+            if (apt.isFile) {
+                val (aptExit, _) = EngineProcesses.runCapturing(
+                    listOf(apt.absolutePath, "--version"), paths.workDir,
+                    EngineProcesses.env(paths, paths.vendorDir), timeoutSec = 30,
+                )
+                AppLog.app.info { "engine: termux apt probe exit=$aptExit" }
+            }
             paths.installedMarker.writeText("$bundleName $expected\n")
             // Only the current bundle stays cached; older tarballs are dead weight (~130 MB each).
             paths.bundleCacheDir.listFiles()?.forEach { if (it.name != bundleName) it.delete() }
@@ -338,10 +353,31 @@ class LocalEngineStore(
     // The loader reads resolv.conf/hosts relative to the cwd, which is the work dir at
     // spawn and the home dir after the server chdirs there: provision both.
     private fun writeDnsFiles() {
+        val files = linkedMapOf(
+            "resolv.conf" to "nameserver 1.1.1.1\nnameserver 8.8.8.8\n",
+            "hosts" to "127.0.0.1 localhost\n",
+        )
         for (dir in listOf(File(paths.homeDir, "etc"), File(paths.workDir, "etc"))) {
             dir.mkdirs()
-            File(dir, "resolv.conf").writeText("nameserver 1.1.1.1\nnameserver 8.8.8.8\n")
-            File(dir, "hosts").writeText("127.0.0.1 localhost\n")
+            for ((name, content) in files) File(dir, name).writeText(content)
+        }
+        val prefixEtc = File(paths.prefixDir, "etc")
+        if (prefixEtc.isDirectory) {
+            for ((name, content) in files) {
+                val file = File(prefixEtc, name)
+                if (!Files.isSymbolicLink(file.toPath())) file.writeText(content)
+            }
+        }
+    }
+
+    private fun ensureSharedStorageLink() {
+        if (!Environment.isExternalStorageManager()) return
+        val storage = File(paths.homeDir, "storage")
+        storage.mkdirs()
+        val link = File(storage, "shared")
+        if (link.exists() || Files.isSymbolicLink(link.toPath())) return
+        runCatching {
+            Files.createSymbolicLink(link.toPath(), File("/storage/emulated/0").toPath())
         }
     }
 
@@ -394,7 +430,7 @@ class LocalEngineStore(
             return
         }
         check(patchelf.isFile) { throw EngineInstallException(EngineState.Failure.EngineStart, "interp does not fit and no patchelf") }
-        val env = EngineProcesses.env(paths.homeDir, vendor, File(paths.cacheDir, "tmp"))
+        val env = EngineProcesses.env(paths, vendor)
         val (exit, _) = EngineProcesses.runCapturing(
             listOf(
                 loader.absolutePath, "--library-path", vendor.absolutePath,
@@ -412,7 +448,7 @@ class LocalEngineStore(
     private fun probeVersion(root: File, directOnly: Boolean): Int? {
         val engine = File(root, "vendor/opencode")
         val vendor = File(root, "vendor")
-        val env = EngineProcesses.env(paths.homeDir, vendor, File(paths.cacheDir, "tmp"))
+        val env = EngineProcesses.env(paths, vendor)
         paths.workDir.mkdirs()
         val (exit, _) = EngineProcesses.runCapturing(
             listOf(engine.absolutePath, "--version"), paths.workDir, env, timeoutSec = 60,

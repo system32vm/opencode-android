@@ -23,3 +23,5 @@ secrets.properties
 .externalNativeBuild/
 .cxx/
 __pycache__/
+# Generated in CI by scripts/termux-bootstrap.sh
+server/src/main/assets/termux-bootstrap.tar.gz

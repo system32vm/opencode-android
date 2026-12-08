@@ -150,6 +150,25 @@ class LocalEngineTests {
     }
 
     @Test
+    fun engineEnvPointsAtTermuxPrefix() {
+        val root = Files.createTempDirectory("engine-env").toFile()
+        try {
+            val paths = EnginePaths(filesDir = root, cacheDir = root)
+            val env = EngineProcesses.env(paths, paths.vendorDir)
+            val prefix = paths.prefixDir.absolutePath
+            assertEquals(prefix, env["PREFIX"])
+            assertEquals(prefix, env["TERMUX_PREFIX"])
+            assertTrue(env["PATH"]!!.startsWith("$prefix/bin:"))
+            assertEquals("$prefix/bin/bash", env["SHELL"])
+            assertEquals("$prefix/etc/apt/opencode.conf", env["APT_CONFIG"])
+            assertEquals("$prefix/var/lib/dpkg", env["DPKG_ADMINDIR"])
+            assertEquals(File(root, "home/.cache/opencode/tmp").path, paths.termuxTmpDir.path)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun storeReportsNotInstalledWithoutBinary() = runTest {
         val root = Files.createTempDirectory("engine-store").toFile()
         try {
