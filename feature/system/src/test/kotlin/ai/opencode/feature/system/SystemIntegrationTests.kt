@@ -2,6 +2,8 @@ package ai.opencode.feature.system
 
 import ai.opencode.core.log.SystemActionOrigin
 import ai.opencode.core.testing.TestIsolationRule
+import ai.opencode.feature.system.appupdate.appReleaseVersionCode
+import ai.opencode.feature.system.appupdate.parseAppRelease
 import ai.opencode.feature.system.intents.AppActionActivity
 import ai.opencode.feature.system.intents.ControlIntents
 import ai.opencode.feature.system.intents.OpenCodeControlKind
@@ -553,5 +555,44 @@ class SystemPublisherTests {
         }
         assertEquals(8, jobs.size)
         publishers.cancel()
+    }
+}
+
+class AppUpdateReleaseTests {
+    @get:Rule val isolation = TestIsolationRule()
+
+    @Test
+    fun releaseTagCarriesTheVersionCode() {
+        assertEquals(29L, appReleaseVersionCode("fork-d9b0847-29"))
+        assertNull(appReleaseVersionCode("fork-d9b0847"))
+        assertNull(appReleaseVersionCode("engine-2.4.6-x"))
+    }
+
+    @Test
+    fun latestReleasePrefersTheApkAsset() {
+        val json = """
+            {
+              "tag_name": "fork-d9b0847-29",
+              "html_url": "https://github.com/system32vm/opencode-android/releases/tag/fork-d9b0847-29",
+              "assets": [
+                {"name": "checksums.txt", "browser_download_url": "https://github.com/system32vm/opencode-android/releases/download/fork-d9b0847-29/checksums.txt"},
+                {"name": "opencode-local-d9b0847.apk", "browser_download_url": "https://github.com/system32vm/opencode-android/releases/download/fork-d9b0847-29/opencode-local-d9b0847.apk"}
+              ]
+            }
+        """.trimIndent()
+        val release = parseAppRelease(json)
+        assertEquals("fork-d9b0847-29", release?.tag)
+        assertEquals(29L, release?.versionCode)
+        assertEquals(
+            "https://github.com/system32vm/opencode-android/releases/download/fork-d9b0847-29/opencode-local-d9b0847.apk",
+            release?.url,
+        )
+    }
+
+    @Test
+    fun foreignOrMalformedReleasesOpenNothing() {
+        assertNull(parseAppRelease("""{"tag_name":"fork-x-1","html_url":"https://example.com/x"}"""))
+        assertNull(parseAppRelease("""{"tag_name":"nightly","html_url":"https://github.com/system32vm/opencode-android/releases/tag/nightly"}"""))
+        assertNull(parseAppRelease("not json"))
     }
 }

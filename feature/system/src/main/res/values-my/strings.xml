@@ -184,4 +184,7 @@
     <string name="system_engine_update_channel">Engine updates</string>
     <string name="system_engine_update_title">OpenCode engine update available</string>
     <string name="system_engine_update_text">%1$s is ready to install</string>
+    <string name="system_app_update_channel">App updates</string>
+    <string name="system_app_update_title">New app version available</string>
+    <string name="system_app_update_text">%1$s is ready to download</string>
 </resources>

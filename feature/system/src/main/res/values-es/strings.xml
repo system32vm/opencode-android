@@ -210,4 +210,7 @@
     <string name="system_engine_update_channel">Actualizaciones del motor</string>
     <string name="system_engine_update_title">Hay una actualización del motor de OpenCode</string>
     <string name="system_engine_update_text">%1$s está lista para instalar</string>
+    <string name="system_app_update_channel">Actualizaciones de la app</string>
+    <string name="system_app_update_title">Hay una nueva versión de la app</string>
+    <string name="system_app_update_text">%1$s está lista para descargar</string>
 </resources>

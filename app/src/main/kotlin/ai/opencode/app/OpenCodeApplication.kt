@@ -77,6 +77,7 @@ class OpenCodeApplication : Application(), Configuration.Provider {
         // The embedded engine, when installed, warms up beside the first frame.
         runCatching { dependency(LocalEngineClient).start() }
         ai.opencode.feature.system.engine.EngineUpdate.schedule(this)
+        ai.opencode.feature.system.appupdate.AppUpdate.schedule(this)
         // Open in New Window (tablet multi-instance windows).
         SceneWindows.install()
         // The haptics diagnostics trace's `dictating=`/`call=`.
