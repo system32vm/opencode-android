@@ -4,14 +4,19 @@ import java.io.File
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
 
-/** Minimal tar.gz extractor (ustar + GNU longname + pax path). Entries stay inside [dest]. */
+/** Minimal tar extractor (gzip or plain; ustar + GNU longname + pax path). Entries stay inside [dest]. */
 object EngineTar {
     private const val BLOCK = 512
 
     fun extract(gz: InputStream, dest: File, onEntry: (String) -> Unit = {}) {
         dest.mkdirs()
         val destCanonical = dest.canonicalFile
-        val input = GZIPInputStream(gz, 1 shl 16)
+        val pushback = java.io.PushbackInputStream(gz, 2)
+        val b1 = pushback.read()
+        val b2 = if (b1 >= 0) pushback.read() else -1
+        if (b2 >= 0) pushback.unread(b2)
+        if (b1 >= 0) pushback.unread(b1)
+        val input: InputStream = if (b1 == 0x1f && b2 == 0x8b) GZIPInputStream(pushback, 1 shl 16) else pushback
         val symlinks = ArrayList<Pair<String, String>>()
         var longName: String? = null
         var paxPath: String? = null

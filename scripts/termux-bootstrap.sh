@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generate server/src/main/assets/termux-bootstrap.tar.gz: the official
+# Generate server/src/main/assets/termux-bootstrap.tar: the official
 # Termux bootstrap (pinned APK + SHA-256) relocated to ai.opencode.local.
 # Runs in CI only; the artifact is gitignored and rebuilt for every build.
 set -euo pipefail
@@ -32,11 +32,12 @@ fi
 mkdir -p server/src/main/assets
 python3 scripts/termux-bootstrap.py \
   --bootstrap-zip "$WORK/bootstrap.zip" \
-  --out server/src/main/assets/termux-bootstrap.tar.gz \
+  --out server/src/main/assets/termux-bootstrap.tar \
   --prefix "$PREFIX" \
   --version "$VERSION" \
   --patchelf "$(command -v patchelf)" \
-  --require-patchelf
+  --require-patchelf \
+  --format tar
 
-ls -lh server/src/main/assets/termux-bootstrap.tar.gz
-sha256sum server/src/main/assets/termux-bootstrap.tar.gz
+ls -lh server/src/main/assets/termux-bootstrap.tar
+sha256sum server/src/main/assets/termux-bootstrap.tar

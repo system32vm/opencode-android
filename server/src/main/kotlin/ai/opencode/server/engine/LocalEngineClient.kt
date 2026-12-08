@@ -74,7 +74,7 @@ data class LocalEngineClient(
             val context = dependency(AppContext).applicationContext
             val store = LocalEngineStore(
                 paths = EnginePaths(context.filesDir, context.cacheDir),
-                openTermuxBootstrap = { runCatching { context.assets.open("termux-bootstrap.tar.gz") }.getOrNull() },
+                openTermuxBootstrap = { runCatching { context.assets.open("termux-bootstrap.tar") }.getOrNull() },
                 startService = {
                     context.startForegroundService(Intent(context, EngineService::class.java))
                 },

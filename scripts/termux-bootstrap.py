@@ -16,6 +16,7 @@ Relocation work, beyond plain text replacement:
   .deb payloads whose paths are rooted at the old prefix absolute path.
 """
 import argparse
+import contextlib
 import gzip
 import hashlib
 import io
@@ -57,6 +58,7 @@ def main():
     ap.add_argument("--version", default="v0.118.3")
     ap.add_argument("--patchelf", default="")
     ap.add_argument("--require-patchelf", action="store_true")
+    ap.add_argument("--format", choices=("tar.gz", "tar"), default="tar.gz")
     args = ap.parse_args()
 
     new_b = args.prefix.encode()
@@ -147,6 +149,19 @@ Dir::Etc::trustedparts "{args.prefix}/etc/apt/trusted.gpg.d";
 DPkg::Options {{ "--admindir={args.prefix}/var/lib/dpkg"; "--instdir={args.prefix}"; }};
 """
     add("etc/apt/opencode.conf", "file", 0o644, apt_conf.encode())
+    su_shim = f"""#!{args.prefix}/bin/sh
+unset LD_LIBRARY_PATH LD_PRELOAD
+for su_bin in /data/adb/ksu/bin/su /data/adb/magisk/su /data/adb/ap/bin/su /debug_ramdisk/su /sbin/su /system/sbin/su /system/bin/su /system/xbin/su /su/bin/su /magisk/.core/bin/su; do
+  if [ -x "$su_bin" ]; then
+    exec "$su_bin" "$@"
+  fi
+done
+echo "su: root not available; grant root to ai.opencode.local in KernelSU/Magisk first" >&2
+exit 1
+"""
+    entries[:] = [e for e in entries if e[0] != "bin/su"]
+    seen.discard("bin/su")
+    add("bin/su", "file", 0o755, su_shim.encode())
     add(".bootstrap-version", "file", 0o644, f"{args.version}\n".encode())
     for d in ("data", "data/data", "data/data/com.termux", "data/data/com.termux/files"):
         add(d, "dir", 0o755, b"")
@@ -163,8 +178,13 @@ DPkg::Options {{ "--admindir={args.prefix}/var/lib/dpkg"; "--instdir={args.prefi
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "wb") as raw_fh:
-        with gzip.GzipFile(filename="", mode="wb", compresslevel=6, mtime=0, fileobj=raw_fh) as gz:
-            with tarfile.open(fileobj=gz, mode="w") as tf:
+        fh_cm = (
+            gzip.GzipFile(filename="", mode="wb", compresslevel=6, mtime=0, fileobj=raw_fh)
+            if args.format == "tar.gz"
+            else contextlib.nullcontext(raw_fh)
+        )
+        with fh_cm as fh:
+            with tarfile.open(fileobj=fh, mode="w") as tf:
                 for name, kind, mode, payload in entries:
                     ti = tarfile.TarInfo(name)
                     ti.mtime = 0
