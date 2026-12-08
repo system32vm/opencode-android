@@ -14,11 +14,6 @@ import androidx.work.WorkManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -51,15 +46,14 @@ object AppUpdate {
     }.getOrNull()
 
     private fun fetchLatestRelease(): AppRelease? {
+        // The web redirect, not api.github.com: unauthenticated API calls run into per-IP rate limits.
         val request = Request.Builder()
-            .url("https://api.github.com/repos/system32vm/opencode-android/releases/latest")
+            .url("https://github.com/system32vm/opencode-android/releases/latest")
             .header("User-Agent", UA)
-            .header("Accept", "application/vnd.github+json")
             .build()
         return http.newCall(request).execute().use { response ->
             check(response.isSuccessful) { "http ${response.code}" }
-            val body = response.body?.string() ?: error("empty body")
-            parseAppRelease(body)
+            appReleaseFromLatestUrl(response.request.url.toString())
         }
     }
 
@@ -112,19 +106,19 @@ internal data class AppRelease(val tag: String, val versionCode: Long, val url: 
 
 internal fun appReleaseVersionCode(tag: String): Long? = tag.substringAfterLast('-').toLongOrNull()
 
-internal fun parseAppRelease(json: String): AppRelease? {
-    val obj = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return null
-    val tag = obj["tag_name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: return null
+internal fun appReleaseFromLatestUrl(finalUrl: String): AppRelease? {
+    val tag = finalUrl.substringAfter("/releases/tag/", "")
+        .substringBefore('/')
+        .substringBefore('?')
+        .trim()
+        .takeIf { it.isNotBlank() } ?: return null
     val versionCode = appReleaseVersionCode(tag) ?: return null
-    val page = obj["html_url"]?.jsonPrimitive?.content
-    val assets = obj["assets"] as? JsonArray ?: JsonArray(emptyList())
-    val asset = assets.firstNotNullOfOrNull { item ->
-        val assetObj = item as? JsonObject ?: return@firstNotNullOfOrNull null
-        val name = assetObj["name"]?.jsonPrimitive?.content ?: return@firstNotNullOfOrNull null
-        if (!name.endsWith(".apk")) return@firstNotNullOfOrNull null
-        assetObj["browser_download_url"]?.jsonPrimitive?.content
+    val sha = tag.removePrefix("fork-").substringBeforeLast('-')
+    val url = if (tag.startsWith("fork-") && sha.matches(Regex("[0-9a-f]{7,}"))) {
+        "https://github.com/system32vm/opencode-android/releases/download/$tag/opencode-local-$sha.apk"
+    } else {
+        finalUrl.takeIf { it.isAppReleaseUrl() } ?: return null
     }
-    val url = (asset ?: page)?.takeIf { it.isAppReleaseUrl() } ?: return null
     return AppRelease(tag, versionCode, url)
 }
 

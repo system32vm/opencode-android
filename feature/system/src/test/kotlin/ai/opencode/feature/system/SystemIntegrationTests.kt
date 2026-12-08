@@ -2,8 +2,8 @@ package ai.opencode.feature.system
 
 import ai.opencode.core.log.SystemActionOrigin
 import ai.opencode.core.testing.TestIsolationRule
+import ai.opencode.feature.system.appupdate.appReleaseFromLatestUrl
 import ai.opencode.feature.system.appupdate.appReleaseVersionCode
-import ai.opencode.feature.system.appupdate.parseAppRelease
 import ai.opencode.feature.system.intents.AppActionActivity
 import ai.opencode.feature.system.intents.ControlIntents
 import ai.opencode.feature.system.intents.OpenCodeControlKind
@@ -569,18 +569,8 @@ class AppUpdateReleaseTests {
     }
 
     @Test
-    fun latestReleasePrefersTheApkAsset() {
-        val json = """
-            {
-              "tag_name": "fork-d9b0847-29",
-              "html_url": "https://github.com/system32vm/opencode-android/releases/tag/fork-d9b0847-29",
-              "assets": [
-                {"name": "checksums.txt", "browser_download_url": "https://github.com/system32vm/opencode-android/releases/download/fork-d9b0847-29/checksums.txt"},
-                {"name": "opencode-local-d9b0847.apk", "browser_download_url": "https://github.com/system32vm/opencode-android/releases/download/fork-d9b0847-29/opencode-local-d9b0847.apk"}
-              ]
-            }
-        """.trimIndent()
-        val release = parseAppRelease(json)
+    fun latestRedirectBecomesTheApkUrl() {
+        val release = appReleaseFromLatestUrl("https://github.com/system32vm/opencode-android/releases/tag/fork-d9b0847-29")
         assertEquals("fork-d9b0847-29", release?.tag)
         assertEquals(29L, release?.versionCode)
         assertEquals(
@@ -591,8 +581,8 @@ class AppUpdateReleaseTests {
 
     @Test
     fun foreignOrMalformedReleasesOpenNothing() {
-        assertNull(parseAppRelease("""{"tag_name":"fork-x-1","html_url":"https://example.com/x"}"""))
-        assertNull(parseAppRelease("""{"tag_name":"nightly","html_url":"https://github.com/system32vm/opencode-android/releases/tag/nightly"}"""))
-        assertNull(parseAppRelease("not json"))
+        assertNull(appReleaseFromLatestUrl("https://example.com/releases/tag/fork-x-1"))
+        assertNull(appReleaseFromLatestUrl("https://github.com/system32vm/opencode-android/releases/tag/nightly"))
+        assertNull(appReleaseFromLatestUrl("not a url"))
     }
 }
