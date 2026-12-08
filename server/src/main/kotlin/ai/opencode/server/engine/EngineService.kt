@@ -10,6 +10,8 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import android.os.Process as AndroidProcess
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -81,6 +83,7 @@ class EngineService : Service() {
             stopSelf()
             return
         }
+        reapStaleServers(paths)
         stopping = false
         val started = try {
             EngineProcesses.start(EngineProcesses.serveSpec(paths))
@@ -117,6 +120,25 @@ class EngineService : Service() {
                 }
                 if (paths.serviceJson.isFile) announceRunning()
                 Thread.sleep(500)
+            }
+        }
+    }
+
+    // A serve orphaned by a killed app process keeps the port; reap it before binding again.
+    private fun reapStaleServers(paths: EnginePaths) {
+        val me = AndroidProcess.myPid()
+        val binary = paths.engineBinary.absolutePath
+        File("/proc").listFiles()?.forEach { dir ->
+            val pid = dir.name.toIntOrNull() ?: return@forEach
+            if (pid == me) return@forEach
+            val stat = runCatching { File(dir, "stat").readText() }.getOrNull() ?: return@forEach
+            val fields = stat.substringAfterLast(')').split(' ').filter { it.isNotEmpty() }
+            val ppid = fields.getOrNull(1)?.toIntOrNull() ?: return@forEach
+            if (ppid == me) return@forEach
+            val cmdline = runCatching { File(dir, "cmdline").readText().replace('\u0000', ' ') }.getOrNull() ?: return@forEach
+            if (cmdline.contains(binary) && cmdline.contains("serve")) {
+                AppLog.app.info { "engine: reaped stale serve (pid $pid)" }
+                AndroidProcess.killProcess(pid)
             }
         }
     }
