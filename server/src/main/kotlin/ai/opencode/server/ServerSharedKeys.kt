@@ -472,13 +472,6 @@ object ServerSharedKeys {
         ai.opencode.server.engine.EngineUpdateMode.NOTIFY,
     )
 
-    /** Which source the embedded engine's bundles are fetched from first; the other is the fallback. */
-    val engineSource = SharedKey.fileStorage<ai.opencode.server.engine.EngineSource>(
-        FileDirectory.Documents,
-        "engine-source.json",
-        ai.opencode.server.engine.EngineSource.OURS,
-    )
-
     /** Agent Selection: the primary agents last listed, for Settings › Composer › Default Agent. */
     val knownPrimaryAgents = SharedKey.fileStorage<List<ai.opencode.server.model.OpenCodeAutocompleteAgent>>(
         FileDirectory.Documents,

@@ -3,7 +3,10 @@ package ai.opencode.app
 import ai.opencode.feature.system.LeftToRight
 import ai.opencode.feature.system.NotificationDestination
 import ai.opencode.feature.system.SystemAction
+import ai.opencode.feature.system.appupdate.AppUpdate
+import ai.opencode.feature.system.engine.EngineUpdate
 import ai.opencode.feature.system.share.ShareConversation
+import ai.opencode.server.engine.LocalEngineClient
 import ai.opencode.server.LocalNetworkPermission
 import ai.opencode.server.OpenCodePairingLink
 import ai.opencode.server.TranscriptCachePersistence
@@ -152,6 +155,14 @@ class MainActivity : ComponentActivity() {
         followAppearanceNightMode()
         // A recreated activity already handled its launch intent.
         if (savedInstanceState == null) handle(intent)
+        if (savedInstanceState == null) {
+            // The embedded engine and the update checks belong to an opened app, not to a background process start.
+            runCatching { dependency(LocalEngineClient).start() }
+            lifecycleScope.launch {
+                EngineUpdate.check(applicationContext)
+                AppUpdate.check(applicationContext)
+            }
+        }
     }
 
     /**

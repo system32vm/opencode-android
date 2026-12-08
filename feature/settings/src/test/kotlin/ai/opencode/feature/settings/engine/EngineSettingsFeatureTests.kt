@@ -5,7 +5,6 @@ import ai.opencode.core.store.TestStore
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.feature.settings.SettingsTestShared
 import ai.opencode.server.ServerSharedKeys
-import ai.opencode.server.engine.EngineSource
 import ai.opencode.server.engine.EngineState
 import ai.opencode.server.engine.EngineUpdateInfo
 import ai.opencode.server.engine.EngineUpdateMode
@@ -104,17 +103,6 @@ class EngineSettingsFeatureTests {
         assertEquals(EngineUpdateMode.OFF, store.state.mode)
         assertEquals(EngineUpdateMode.OFF, shared.get(ServerSharedKeys.engineUpdateMode))
         assertFalse(store.state.busy)
-
-        store.finish()
-    }
-
-    @Test
-    fun sourceSelectionPersists() = runTest {
-        val store = store(client())
-
-        store.send(EngineSettingsFeature.Action.SourceSelected(EngineSource.NEMOOBC))
-        assertEquals(EngineSource.NEMOOBC, store.state.source)
-        assertEquals(EngineSource.NEMOOBC, shared.get(ServerSharedKeys.engineSource))
 
         store.finish()
     }

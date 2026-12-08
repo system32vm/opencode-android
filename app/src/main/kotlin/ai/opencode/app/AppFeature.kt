@@ -106,10 +106,6 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         val connection: Connection = Connection.Idle,
         /** Fork: the embedded engine install's progress label on the first-run onboarding, null when idle. */
         val localEngineProgress: String? = null,
-        /** Fork: the bundle source chosen on the first run (same preference as Settings › Local engine). */
-        val localEngineSource: ai.opencode.server.engine.EngineSource = ai.opencode.server.engine.EngineSource.OURS,
-        /** Fork: each source's newest bundle (version + publish date) for the first-run caption. */
-        val localEngineInfos: List<ai.opencode.server.engine.EngineSourceInfo> = emptyList(),
         val connectionGeneration: Int = 0,
         val connectionAttempt: ConnectionAttempt? = null,
         val home: HomeFeature.State? = null,
@@ -474,10 +470,6 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         data class LocalEngineProgress(val downloaded: Long, val total: Long?) : Action
         /** Fork: the first-run embedded engine install ended (success or failure). */
         data object LocalEngineInstallFinished : Action
-        /** Fork: the stored bundle source, read at launch for the first-run onboarding. */
-        data class LocalEngineSourceChanged(val source: ai.opencode.server.engine.EngineSource) : Action
-        /** Fork: each source's newest published bundle, for the first-run caption. */
-        data class LocalEngineSourceInfosChanged(val infos: List<ai.opencode.server.engine.EngineSourceInfo>) : Action
         data class ForegroundChanged(val isInForeground: Boolean) : Action
         data class ServerURLChanged(val value: String) : Action
         data class UsernameChanged(val value: String) : Action
@@ -629,10 +621,6 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
                 state,
                 Effect.run<Action> { send ->
                     val client = dependency(LocalEngineClient)
-                    val source = shared(ai.opencode.server.ServerSharedKeys.engineSource).value
-                    if (source != state.localEngineSource) send(Action.LocalEngineSourceChanged(source))
-                    val infos = client.sourceInfos()
-                    if (infos.isNotEmpty()) send(Action.LocalEngineSourceInfosChanged(infos))
                     val server = client.ensureLocalServer()
                     if (server != null) send(Action.LocalEngineReady(server))
                 },
@@ -652,8 +640,6 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
             ),
         )
         Action.LocalEngineInstallFinished -> Reduced(state.copy(localEngineProgress = null))
-        is Action.LocalEngineSourceChanged -> Reduced(state.copy(localEngineSource = action.source))
-        is Action.LocalEngineSourceInfosChanged -> Reduced(state.copy(localEngineInfos = action.infos))
         is Action.ForegroundChanged -> {
             if (state.isInForeground != action.isInForeground) AppLog.app.info { if (action.isInForeground) "Foreground" else "Background" }
             Reduced(state.copy(isInForeground = action.isInForeground))

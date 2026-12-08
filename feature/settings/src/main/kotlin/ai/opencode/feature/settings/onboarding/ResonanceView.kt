@@ -14,7 +14,6 @@ import ai.opencode.feature.settings.R
 import ai.opencode.feature.settings.SettingsSegmentedControl
 import ai.opencode.feature.settings.engine.sourceInfoText
 import ai.opencode.feature.settings.servers.CameraPermissionHost
-import ai.opencode.server.engine.EngineSource
 import ai.opencode.server.OpenCodeServer
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -388,31 +387,6 @@ private fun ResonanceOnboardingWords(screen: ResonanceScreen, palette: Resonance
         color = palette.fg2,
         textAlign = TextAlign.Center,
     )
-    Spacer(Modifier.height(15.dp))
-    val sourceTitles = EngineSource.entries.associateWith { source ->
-        stringResource(
-            when (source) {
-                EngineSource.OURS -> R.string.settings_engine_source_ours
-                EngineSource.NEMOOBC -> R.string.settings_engine_source_nemoobc
-            },
-        )
-    }
-    SettingsSegmentedControl(
-        options = EngineSource.entries,
-        selected = screen.localEngineSource,
-        title = { sourceTitles.getValue(it) },
-        onSelect = { send(ResonanceFeature.Action.LocalEngineSourceTapped(it)) },
-    )
-    val selectedInfo = screen.localEngineInfos.firstOrNull { it.source == screen.localEngineSource }
-    if (selectedInfo != null) {
-        Spacer(Modifier.height(10.dp))
-        Text(
-            sourceInfoText(selectedInfo),
-            style = ResonanceText.body,
-            color = palette.fg2,
-            textAlign = TextAlign.Center,
-        )
-    }
 }
 
 /** Desktop or CLI: a two-segment control whose thumb slides. */

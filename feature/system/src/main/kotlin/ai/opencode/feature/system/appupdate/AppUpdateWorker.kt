@@ -10,13 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.app.NotificationManagerCompat
-import androidx.work.Constraints
-import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,59 +23,31 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
-/** Periodic checks for a newer signed app release. Updates are only announced; the tap opens the release, installing stays the user's. */
+/** Checks for a newer signed app release when the app is opened. Updates are only announced; the tap opens the release, installing stays the user's. */
 object AppUpdate {
     private const val PERIODIC = "app-update-check"
 
-    fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<AppUpdateWorker>(6, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
+    fun cancelPeriodic(context: Context) {
+        runCatching { WorkManager.getInstance(context.applicationContext).cancelUniqueWork(PERIODIC) }
     }
-}
 
-internal data class AppRelease(val tag: String, val versionCode: Long, val url: String)
-
-internal fun appReleaseVersionCode(tag: String): Long? = tag.substringAfterLast('-').toLongOrNull()
-
-internal fun parseAppRelease(json: String): AppRelease? {
-    val obj = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return null
-    val tag = obj["tag_name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: return null
-    val versionCode = appReleaseVersionCode(tag) ?: return null
-    val page = obj["html_url"]?.jsonPrimitive?.content
-    val assets = obj["assets"] as? JsonArray ?: JsonArray(emptyList())
-    val asset = assets.firstNotNullOfOrNull { item ->
-        val assetObj = item as? JsonObject ?: return@firstNotNullOfOrNull null
-        val name = assetObj["name"]?.jsonPrimitive?.content ?: return@firstNotNullOfOrNull null
-        if (!name.endsWith(".apk")) return@firstNotNullOfOrNull null
-        assetObj["browser_download_url"]?.jsonPrimitive?.content
-    }
-    val url = (asset ?: page)?.takeIf { it.isAppReleaseUrl() } ?: return null
-    return AppRelease(tag, versionCode, url)
-}
-
-private fun String.isAppReleaseUrl(): Boolean =
-    startsWith("https://github.com/system32vm/opencode-android/releases/")
-
-class AppUpdateWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
-    override suspend fun doWork(): Result {
+    suspend fun check(context: Context) {
+        val appContext = context.applicationContext
         val release = try {
             withContext(Dispatchers.IO) { fetchLatestRelease() }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Exception) {
             AppLog.app.error { "app: update check failed (${error::class.java.simpleName})" }
-            return Result.retry()
-        } ?: return Result.success()
-        val installed = installedVersionCode() ?: return Result.success()
-        if (release.versionCode <= installed) return Result.success()
-        if (notifyOnce(release)) AppLog.app.info { "app: update available (${release.versionCode})" }
-        return Result.success()
+            return
+        } ?: return
+        val installed = installedVersionCode(appContext) ?: return
+        if (release.versionCode <= installed) return
+        if (notifyOnce(appContext, release)) AppLog.app.info { "app: update available (${release.versionCode})" }
     }
 
-    private fun installedVersionCode(): Long? = runCatching {
-        applicationContext.packageManager.getPackageInfo(applicationContext.packageName, 0).longVersionCode
+    private fun installedVersionCode(context: Context): Long? = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
     }.getOrNull()
 
     private fun fetchLatestRelease(): AppRelease? {
@@ -97,17 +63,16 @@ class AppUpdateWorker(context: Context, parameters: WorkerParameters) : Coroutin
         }
     }
 
-    private fun notifyOnce(release: AppRelease): Boolean {
-        val prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun notifyOnce(context: Context, release: AppRelease): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val key = "${release.versionCode}\n${release.url}"
         if (prefs.getString(KEY, null) == key) return false
-        if (!notifyUpdate(release)) return false
+        if (!notifyUpdate(context, release)) return false
         prefs.edit().putString(KEY, key).apply()
         return true
     }
 
-    private fun notifyUpdate(release: AppRelease): Boolean {
-        val context = applicationContext
+    private fun notifyUpdate(context: Context, release: AppRelease): Boolean {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
         SystemNotificationChannels.ensure(context)
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
@@ -133,14 +98,35 @@ class AppUpdateWorker(context: Context, parameters: WorkerParameters) : Coroutin
         }.getOrDefault(false)
     }
 
-    private companion object {
-        val http = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .build()
-        const val UA = "opencode-android"
-        const val PREFS = "app-update-notifications"
-        const val KEY = "notified"
-        const val NOTIFICATION_ID = 43
-    }
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+    private const val UA = "opencode-android"
+    private const val PREFS = "app-update-notifications"
+    private const val KEY = "notified"
+    private const val NOTIFICATION_ID = 43
 }
+
+internal data class AppRelease(val tag: String, val versionCode: Long, val url: String)
+
+internal fun appReleaseVersionCode(tag: String): Long? = tag.substringAfterLast('-').toLongOrNull()
+
+internal fun parseAppRelease(json: String): AppRelease? {
+    val obj = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return null
+    val tag = obj["tag_name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: return null
+    val versionCode = appReleaseVersionCode(tag) ?: return null
+    val page = obj["html_url"]?.jsonPrimitive?.content
+    val assets = obj["assets"] as? JsonArray ?: JsonArray(emptyList())
+    val asset = assets.firstNotNullOfOrNull { item ->
+        val assetObj = item as? JsonObject ?: return@firstNotNullOfOrNull null
+        val name = assetObj["name"]?.jsonPrimitive?.content ?: return@firstNotNullOfOrNull null
+        if (!name.endsWith(".apk")) return@firstNotNullOfOrNull null
+        assetObj["browser_download_url"]?.jsonPrimitive?.content
+    }
+    val url = (asset ?: page)?.takeIf { it.isAppReleaseUrl() } ?: return null
+    return AppRelease(tag, versionCode, url)
+}
+
+private fun String.isAppReleaseUrl(): Boolean =
+    startsWith("https://github.com/system32vm/opencode-android/releases/")

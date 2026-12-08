@@ -4,9 +4,7 @@ import ai.opencode.core.dependencies.AppContext
 import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.log.AppLog
-import ai.opencode.core.sharing.shared
 import ai.opencode.server.OpenCodeServer
-import ai.opencode.server.ServerSharedKeys
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -27,7 +25,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
-import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
@@ -51,7 +48,6 @@ data class LocalEngineClient(
     val reportStopped: () -> Unit,
     val hasAllFilesAccess: () -> Boolean,
     val openAllFilesAccess: () -> Unit,
-    val sourceInfos: suspend () -> List<EngineSourceInfo>,
 ) {
     companion object Key : DependencyKey<LocalEngineClient> {
         fun live(store: LocalEngineStore): LocalEngineClient = LocalEngineClient(
@@ -70,7 +66,6 @@ data class LocalEngineClient(
             reportStopped = { store.reportStopped() },
             hasAllFilesAccess = { Environment.isExternalStorageManager() },
             openAllFilesAccess = {},
-            sourceInfos = { store.sourceInfos() },
         )
 
         override val liveValue: LocalEngineClient by lazy {
@@ -110,7 +105,6 @@ data class LocalEngineClient(
             reportStopped = {},
             hasAllFilesAccess = { false },
             openAllFilesAccess = {},
-            sourceInfos = { emptyList() },
         )
     }
 }
@@ -238,45 +232,10 @@ class LocalEngineStore(
         }.getOrNull()
     }
 
-    /** Each source's newest published bundle; a source that cannot be reached is simply absent. */
-    suspend fun sourceInfos(): List<EngineSourceInfo> = withContext(Dispatchers.IO) {
-        listOf(
-            EngineSource.OURS to "system32vm/opencode-engine",
-            EngineSource.NEMOOBC to "nemoobc/opencode-termux",
-        ).mapNotNull { (source, repo) -> runCatching { sourceInfo(source, repo) }.getOrNull() }
-    }
-
-    private fun sourceInfo(source: EngineSource, repo: String): EngineSourceInfo {
-        val request = Request.Builder()
-            .url("https://api.github.com/repos/$repo/releases/latest")
-            .header("User-Agent", UA)
-            .build()
-        return http.newCall(request).execute().use { response ->
-            check(response.isSuccessful)
-            val obj = Json.parseToJsonElement(checkNotNull(response.body).string()).jsonObject
-            val tag = obj["tag_name"]?.jsonPrimitive?.content ?: error("no tag_name")
-            val published = obj["published_at"]?.jsonPrimitive?.content ?: error("no published_at")
-            EngineSourceInfo(
-                source = source,
-                version = tag.removePrefix("engine-").removePrefix("v"),
-                updatedAtEpochMs = Instant.parse(published).toEpochMilli(),
-            )
-        }
-    }
-
-    /** The user-chosen source first, the other as fallback (an explicitly injected list keeps its order). */
-    private fun orderedBases(): List<String> {
-        if (releaseBases != DEFAULT_RELEASE_BASES) return releaseBases
-        return when (shared(ServerSharedKeys.engineSource).value) {
-            EngineSource.OURS -> DEFAULT_RELEASE_BASES
-            EngineSource.NEMOOBC -> DEFAULT_RELEASE_BASES.reversed()
-        }
-    }
-
-    /** The first source whose sums name a bundle for this arch, in the user's preferred order. */
+    /** The first base whose sums name a bundle for this arch. */
     private fun fetchBundle(): Triple<String, Map<String, String>, String> {
         var lastError: Throwable? = null
-        for (base in orderedBases()) {
+        for (base in releaseBases) {
             try {
                 val sums = EngineChecksums.parse(fetchText("$base/SHA256SUMS.txt"))
                 val bundle = sums.keys.firstOrNull { bundlePattern().matches(it) }
@@ -486,10 +445,8 @@ class LocalEngineStore(
             ?: if (error is java.io.IOException) EngineState.Failure.Download else EngineState.Failure.Unknown
 
     private companion object {
-        /** Our own assembled bundles first; nemoobc's published bundles remain the fallback. */
         val DEFAULT_RELEASE_BASES = listOf(
             "https://github.com/system32vm/opencode-engine/releases/latest/download",
-            "https://github.com/nemoobc/opencode-termux/releases/latest/download",
         )
         const val UA = "opencode-android"
     }

@@ -12,8 +12,6 @@ import ai.opencode.feature.settings.SettingsStore
 import ai.opencode.feature.settings.SettingsValueRow
 import ai.opencode.feature.settings.footerText
 import ai.opencode.feature.settings.settingsSection
-import ai.opencode.server.engine.EngineSource
-import ai.opencode.server.engine.EngineSourceInfo
 import ai.opencode.server.engine.EngineState
 import ai.opencode.server.engine.EngineUpdateMode
 import androidx.compose.foundation.layout.padding
@@ -42,9 +40,6 @@ fun EngineSettingsView(store: SettingsStore) {
     val updatesHeader = stringResource(R.string.settings_engine_mode_title)
     val updatesFooter = stringResource(R.string.settings_engine_mode_footer)
     val modeTitles = EngineUpdateMode.entries.associateWith { modeTitle(it) }
-    val sourceHeader = stringResource(R.string.settings_engine_source_title)
-    val sourceFooter = stringResource(R.string.settings_engine_source_footer)
-    val sourceTitles = EngineSource.entries.associateWith { sourceTitle(it) }
     val filesHeader = stringResource(R.string.settings_engine_files_title)
     val filesFooter = stringResource(R.string.settings_engine_files_footer)
     val status = stateOrNull?.engine?.let { statusText(it) }
@@ -128,28 +123,6 @@ fun EngineSettingsView(store: SettingsStore) {
         }
 
         settingsSection(
-            key = "source",
-            header = sourceHeader,
-            footer = footerText(sourceFooter),
-        ) {
-            SettingsSegmentedControl(
-                options = EngineSource.entries,
-                selected = state.source,
-                title = { sourceTitles.getValue(it) },
-                onSelect = { send(EngineSettingsFeature.Action.SourceSelected(it)) },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-            val selectedInfo = state.sourceInfos.firstOrNull { it.source == state.source }
-            if (selectedInfo != null) {
-                SettingsDivider(inset = true)
-                SettingsValueRow(
-                    title = sourceTitles.getValue(state.source),
-                    value = sourceInfoText(selectedInfo),
-                )
-            }
-        }
-
-        settingsSection(
             key = "files",
             header = filesHeader,
             footer = footerText(filesFooter),
@@ -205,24 +178,6 @@ private fun modeTitle(mode: EngineUpdateMode): String = stringResource(
     when (mode) {
         EngineUpdateMode.NOTIFY -> R.string.settings_engine_mode_notify
         EngineUpdateMode.OFF -> R.string.settings_engine_mode_off
-    },
-)
-
-/** "Version 2.4.5 · published 7 dic 2026" in the device locale; shared with the first-run onboarding. */
-@Composable
-internal fun sourceInfoText(info: EngineSourceInfo): String {
-    val date = remember(info.updatedAtEpochMs) {
-        java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, java.util.Locale.getDefault())
-            .format(java.util.Date(info.updatedAtEpochMs))
-    }
-    return stringResource(R.string.settings_engine_source_info, info.version, date)
-}
-
-@Composable
-private fun sourceTitle(source: EngineSource): String = stringResource(
-    when (source) {
-        EngineSource.OURS -> R.string.settings_engine_source_ours
-        EngineSource.NEMOOBC -> R.string.settings_engine_source_nemoobc
     },
 )
 

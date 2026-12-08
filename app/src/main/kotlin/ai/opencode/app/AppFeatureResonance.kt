@@ -107,11 +107,6 @@ private fun AppFeature.resonanceRequest(
         }
 
         ResonanceFeature.Request.InstallLocalEngine -> return installLocalEngine(state)
-
-        is ResonanceFeature.Request.SelectLocalEngineSource -> {
-            shared(ServerSharedKeys.engineSource).set(request.source)
-            return Reduced(state.copy(localEngineSource = request.source))
-        }
     }
 }
 
@@ -291,8 +286,6 @@ internal val AppFeature.State.resonanceScreen: ResonanceScreen
                 (resonance.manualMethod == ResonanceFeature.ManualMethod.link || headerProblem == null),
             namePrompt = namePrompt,
             localEngineProgress = localEngineProgress,
-            localEngineSource = localEngineSource,
-            localEngineInfos = localEngineInfos,
             deepLink = pending?.let { ResonanceScreen.DeepLink(id = it.id, title = it.title, message = it.message) },
         )
         // The sheet's own attempt shows on its Connect button, over the page it opened from.

@@ -265,17 +265,12 @@
     <string name="settings_engine_mode_title">Actualizaciones</string>
     <string name="settings_engine_mode_notify">Avisar</string>
     <string name="settings_engine_mode_off">No actualizar</string>
-    <string name="settings_engine_mode_footer">El motor busca una versión nueva cada pocas horas.</string>
+    <string name="settings_engine_mode_footer">El motor busca una versi?n nueva al abrir la app.</string>
     <string name="settings_engine_check_update">Buscar actualizaciones</string>
     <string name="settings_engine_checking_update">Buscando…</string>
-    <string name="settings_engine_source_title">Fuente del motor</string>
-    <string name="settings_engine_source_ours" translatable="false">system32vm/opencode-engine</string>
-    <string name="settings_engine_source_nemoobc" translatable="false">nemoobc/opencode-termux</string>
-    <string name="settings_engine_source_footer">Si no se puede llegar a la fuente elegida, se prueba la otra.</string>
     <string name="settings_engine_files_title">Acceso a archivos</string>
     <string name="settings_engine_files_granted">Permitido</string>
     <string name="settings_engine_files_not_granted">No permitido</string>
     <string name="settings_engine_files_allow">Permitir acceso a todos los archivos</string>
     <string name="settings_engine_files_footer">Permite que el motor liste y trabaje en carpetas compartidas como Descargas.</string>
-    <string name="settings_engine_source_info">Versión %1$s · publicado el %2$s</string>
 </resources>

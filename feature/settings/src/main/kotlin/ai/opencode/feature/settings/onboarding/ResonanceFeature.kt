@@ -109,9 +109,6 @@ class ResonanceFeature : Reducer<ResonanceFeature.State, ResonanceFeature.Action
 
         /** Fork: run the embedded engine on this phone (it installs it first when needed). */
         data object InstallLocalEngine : Request
-
-        /** Fork: the user picked which source the first install downloads from. */
-        data class SelectLocalEngineSource(val source: ai.opencode.server.engine.EngineSource) : Request
     }
 
     sealed interface Action {
@@ -136,8 +133,6 @@ class ResonanceFeature : Reducer<ResonanceFeature.State, ResonanceFeature.Action
         data object CancelPairingTapped : Action
         /** Fork: the onboarding's Run on This Phone button. */
         data object LocalEngineTapped : Action
-        /** Fork: the onboarding's bundle source segmented control. */
-        data class LocalEngineSourceTapped(val source: ai.opencode.server.engine.EngineSource) : Action
         data object TryAgainTapped : Action
         data object FailureCancelTapped : Action
 
@@ -185,8 +180,6 @@ class ResonanceFeature : Reducer<ResonanceFeature.State, ResonanceFeature.Action
             }
 
         Action.LocalEngineTapped -> Reduced(state, Effect.send(Action.Delegate(Request.InstallLocalEngine)))
-
-        is Action.LocalEngineSourceTapped -> Reduced(state, Effect.send(Action.Delegate(Request.SelectLocalEngineSource(action.source))))
 
         Action.ScanTapped -> {
             val camera = dependency(ServerCameraClient)
