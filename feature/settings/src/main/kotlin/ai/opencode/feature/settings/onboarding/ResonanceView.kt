@@ -12,7 +12,6 @@ import ai.opencode.core.ui.openCodeTapTarget
 import ai.opencode.core.ui.rememberHighContrast
 import ai.opencode.feature.settings.R
 import ai.opencode.feature.settings.SettingsSegmentedControl
-import ai.opencode.feature.settings.engine.sourceInfoText
 import ai.opencode.feature.settings.servers.CameraPermissionHost
 import ai.opencode.server.OpenCodeServer
 import androidx.activity.compose.BackHandler
