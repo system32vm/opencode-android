@@ -31,6 +31,7 @@ from pathlib import Path
 
 OLD = "/data/data/com.termux/files/usr"
 OLD_B = OLD.encode()
+OLD_DATADIR_B = OLD_B + b"/etc/dpkg"
 
 
 def is_text(data: bytes) -> bool:
@@ -63,7 +64,7 @@ def main():
 
     new_b = args.prefix.encode()
     stats = {"text_files": 0, "text_replacements": 0, "elf_total": 0, "elf_patched": 0,
-             "elf_patch_failed": [], "elf_skipped_no_patchelf": 0,
+             "elf_patch_failed": [], "elf_skipped_no_patchelf": 0, "datadir_patched": 0,
              "symlinks": 0, "symlinks_converted_abs": 0, "symlinks_dropped_abs": 0}
 
     entries = []  # (name, kind, mode, data_or_target)
@@ -115,6 +116,11 @@ def main():
                             stats["elf_patch_failed"].append(name)
                     else:
                         stats["elf_skipped_no_patchelf"] += 1
+                    if OLD_DATADIR_B in data and len(new_b) <= len(OLD_DATADIR_B):
+                        patched = data.replace(OLD_DATADIR_B, new_b + b"\x00" * (len(OLD_DATADIR_B) - len(new_b)))
+                        if patched != data:
+                            data = patched
+                            stats["datadir_patched"] += 1
                 elif is_text(data) and OLD_B in data:
                     n = data.count(OLD_B)
                     data = data.replace(OLD_B, new_b)
@@ -163,7 +169,7 @@ exit 1
     seen.discard("bin/su")
     add("bin/su", "file", 0o755, su_shim.encode())
     add(".bootstrap-version", "file", 0o644, f"{args.version}\n".encode())
-    for d in ("data", "data/data", "data/data/com.termux", "data/data/com.termux/files"):
+    for d in ("data", "data/data", "data/data/com.termux", "data/data/com.termux/files", "dpkg.cfg.d"):
         add(d, "dir", 0o755, b"")
     add("data/data/com.termux/files/usr", "symlink", 0o777, "../../../../")
 

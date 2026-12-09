@@ -17,7 +17,7 @@ object EngineProcesses {
             "TERMUX_PREFIX" to prefix,
             "TMPDIR" to paths.termuxTmpDir.absolutePath,
             // The interp-only patch (no RPATH, which segfaults this binary): vendor serves libstdc++/libgcc.
-            "LD_LIBRARY_PATH" to vendorDir.absolutePath,
+            "LD_LIBRARY_PATH" to "${vendorDir.absolutePath}:$prefix/lib",
             "PATH" to "$prefix/bin:/system/bin:/system/xbin",
             "SHELL" to "$prefix/bin/bash",
             "APT_CONFIG" to "$prefix/etc/apt/opencode.conf",

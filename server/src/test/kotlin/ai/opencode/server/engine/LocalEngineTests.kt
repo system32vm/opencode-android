@@ -162,6 +162,7 @@ class LocalEngineTests {
             assertEquals("$prefix/bin/bash", env["SHELL"])
             assertEquals("$prefix/etc/apt/opencode.conf", env["APT_CONFIG"])
             assertEquals("$prefix/var/lib/dpkg", env["DPKG_ADMINDIR"])
+            assertEquals("${paths.vendorDir.absolutePath}:$prefix/lib", env["LD_LIBRARY_PATH"])
             assertEquals(File(root, "home/.cache/opencode/tmp").path, paths.termuxTmpDir.path)
         } finally {
             root.deleteRecursively()
