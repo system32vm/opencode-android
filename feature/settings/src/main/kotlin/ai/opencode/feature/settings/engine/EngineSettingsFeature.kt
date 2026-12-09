@@ -1,14 +1,21 @@
 package ai.opencode.feature.settings.engine
 
+import ai.opencode.core.dependencies.AppContext
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.Effect
 import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.Reducer
+import ai.opencode.feature.system.appupdate.AppUpdate
 import ai.opencode.server.ServerSharedKeys
+import ai.opencode.server.engine.EngineSource
+import ai.opencode.server.engine.EngineSourceInfo
 import ai.opencode.server.engine.EngineState
 import ai.opencode.server.engine.EngineUpdateMode
 import ai.opencode.server.engine.LocalEngineClient
+import android.content.Intent
+import android.net.Uri
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -18,9 +25,16 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
     data class State(
         val engine: EngineState = EngineState.NotInstalled,
         val mode: EngineUpdateMode = EngineUpdateMode.NOTIFY,
+        val source: EngineSource = EngineSource.OURS,
+        val sourceInfos: List<EngineSourceInfo> = emptyList(),
         val allFilesAccess: Boolean = false,
         val updateAvailable: Boolean = false,
         val checkingUpdate: Boolean = false,
+        val updateNone: Boolean = false,
+        val appUpdateChecking: Boolean = false,
+        val appUpdateNone: Boolean = false,
+        val appUpdateTag: String? = null,
+        val appUpdateUrl: String? = null,
         val progress: Progress? = null,
         val busy: Boolean = false,
     ) {
@@ -31,16 +45,23 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
         data object Task : Action
         data class EngineChanged(val engine: EngineState) : Action
         data class ModeChanged(val mode: EngineUpdateMode) : Action
+        data class SourceChanged(val source: EngineSource) : Action
         data class FilesAccessChanged(val allowed: Boolean) : Action
+        data class SourceInfosChanged(val infos: List<EngineSourceInfo>) : Action
         data class UpdateCheckFinished(val available: Boolean) : Action
         data object InstallTapped : Action
         data object UpdateTapped : Action
         data object CheckUpdateTapped : Action
+        data class ManualUpdateCheckFinished(val available: Boolean) : Action
+        data object AppUpdateCheckTapped : Action
+        data class AppUpdateCheckFinished(val tag: String?, val url: String?) : Action
+        data object AppUpdateOpenTapped : Action
         data object FilesAccessTapped : Action
         data object StartTapped : Action
         data object StopTapped : Action
         data object UninstallTapped : Action
         data class ModeSelected(val mode: EngineUpdateMode) : Action
+        data class SourceSelected(val source: EngineSource) : Action
         data class DownloadProgress(val downloaded: Long, val total: Long?) : Action
         data object BusyFinished : Action
     }
@@ -62,7 +83,9 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
                     },
                     Effect.run { send ->
                         send(Action.ModeChanged(shared(ServerSharedKeys.engineUpdateMode).value))
+                        send(Action.SourceChanged(shared(ServerSharedKeys.engineSource).value))
                         send(Action.FilesAccessChanged(client.hasAllFilesAccess()))
+                        send(Action.SourceInfosChanged(client.sourceInfos()))
                         send(Action.UpdateCheckFinished(client.latestUpdate() != null))
                     },
                 ),
@@ -70,15 +93,75 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
 
             is Action.EngineChanged -> Reduced(state.copy(engine = action.engine))
             is Action.ModeChanged -> Reduced(state.copy(mode = action.mode))
+            is Action.SourceChanged -> Reduced(state.copy(source = action.source))
             is Action.FilesAccessChanged -> Reduced(state.copy(allFilesAccess = action.allowed))
+            is Action.SourceInfosChanged -> Reduced(state.copy(sourceInfos = action.infos))
             Action.FilesAccessTapped -> Reduced(state, Effect.run { client.openAllFilesAccess() })
-            is Action.UpdateCheckFinished -> Reduced(state.copy(updateAvailable = action.available, checkingUpdate = false))
+            is Action.UpdateCheckFinished -> Reduced(
+                state.copy(
+                    updateAvailable = action.available,
+                    checkingUpdate = false,
+                    updateNone = if (action.available) false else state.updateNone,
+                ),
+            )
+
+            is Action.ManualUpdateCheckFinished -> Reduced(
+                state.copy(checkingUpdate = false, updateAvailable = action.available, updateNone = !action.available),
+            )
+
+            Action.AppUpdateCheckTapped ->
+                if (state.appUpdateChecking || state.busy) Reduced(state)
+                else {
+                    val appContext = dependency(AppContext).applicationContext
+                    Reduced(
+                        state.copy(
+                            appUpdateChecking = true,
+                            appUpdateNone = false,
+                            appUpdateTag = null,
+                            appUpdateUrl = null,
+                        ),
+                        Effect.run { send ->
+                            val found = try {
+                                AppUpdate.checkNow(appContext)
+                            } catch (cancellation: CancellationException) {
+                                throw cancellation
+                            } catch (_: Exception) {
+                                null
+                            }
+                            send(Action.AppUpdateCheckFinished(found?.first, found?.second))
+                        },
+                    )
+                }
+
+            is Action.AppUpdateCheckFinished -> Reduced(
+                state.copy(
+                    appUpdateChecking = false,
+                    appUpdateNone = action.tag == null,
+                    appUpdateTag = action.tag,
+                    appUpdateUrl = action.url,
+                ),
+            )
+
+            Action.AppUpdateOpenTapped -> {
+                val appContext = dependency(AppContext).applicationContext
+                Reduced(
+                    state,
+                    Effect.run {
+                        val url = state.appUpdateUrl ?: return@run
+                        runCatching {
+                            appContext.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                )
+            }
 
             Action.CheckUpdateTapped ->
                 if (state.checkingUpdate || state.busy) Reduced(state)
                 else Reduced(
-                    state.copy(checkingUpdate = true),
-                    Effect.run { send -> send(Action.UpdateCheckFinished(client.latestUpdate() != null)) },
+                    state.copy(checkingUpdate = true, updateNone = false),
+                    Effect.run { send -> send(Action.ManualUpdateCheckFinished(client.latestUpdate() != null)) },
                 )
 
             Action.InstallTapped -> install(state, client, update = false)
@@ -98,6 +181,11 @@ class EngineSettingsFeature : Reducer<EngineSettingsFeature.State, EngineSetting
             is Action.ModeSelected -> {
                 shared(ServerSharedKeys.engineUpdateMode).set(action.mode)
                 Reduced(state.copy(mode = action.mode))
+            }
+
+            is Action.SourceSelected -> {
+                shared(ServerSharedKeys.engineSource).set(action.source)
+                Reduced(state.copy(source = action.source))
             }
 
             is Action.DownloadProgress ->

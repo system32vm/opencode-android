@@ -28,17 +28,23 @@ object AppUpdate {
 
     suspend fun check(context: Context) {
         val appContext = context.applicationContext
-        val release = try {
-            withContext(Dispatchers.IO) { fetchLatestRelease() }
+        val found = try {
+            checkNow(appContext)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Exception) {
             AppLog.app.error { "app: update check failed (${error::class.java.simpleName})" }
             return
         } ?: return
-        val installed = installedVersionCode(appContext) ?: return
-        if (release.versionCode <= installed) return
+        val release = AppRelease(found.first, appReleaseVersionCode(found.first) ?: return, found.second)
         if (notifyOnce(appContext, release)) AppLog.app.info { "app: update available (${release.versionCode})" }
+    }
+
+    /** The newest signed release as tag to download URL when it beats the installed build, else null. Throws on failure. */
+    suspend fun checkNow(context: Context): Pair<String, String>? {
+        val release = withContext(Dispatchers.IO) { fetchLatestRelease() } ?: return null
+        val installed = installedVersionCode(context.applicationContext) ?: return null
+        return if (release.versionCode > installed) release.tag to release.url else null
     }
 
     private fun installedVersionCode(context: Context): Long? = runCatching {
