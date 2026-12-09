@@ -22,6 +22,7 @@ object EngineProcesses {
             "SHELL" to "$prefix/bin/bash",
             "APT_CONFIG" to "$prefix/etc/apt/opencode.conf",
             "DPKG_ADMINDIR" to "$prefix/var/lib/dpkg",
+            "SSL_CERT_FILE" to "$prefix/etc/tls/cert.pem",
             "TERM" to "xterm-256color",
         )
     }

@@ -148,6 +148,8 @@ Dir::State::status "{args.prefix}/var/lib/dpkg/status";
 Dir::Cache "{args.prefix}/var/cache/apt";
 Dir::Log "{args.prefix}/var/log/apt";
 Dir::Bin::dpkg "{args.prefix}/bin/dpkg";
+Dir::Bin::apt-key "{args.prefix}/bin/apt-key";
+Acquire::https::CaInfo "{args.prefix}/etc/tls/cert.pem";
 Dir::Bin::methods "{args.prefix}/lib/apt/methods";
 Dir::Bin::solvers "{args.prefix}/lib/apt/solvers";
 Dir::Etc::trusted "{args.prefix}/etc/apt/trusted.gpg.d";
